@@ -143,6 +143,8 @@ export class BattleScene extends Phaser.Scene {
   private unsubscribe: (() => void) | null = null;
   /** Temporizador do próximo passo da resolução do turno (null quando não há resolução). */
   private stepTimer: Phaser.Time.TimerEvent | null = null;
+  /** Identifica o último efeito apresentado para não repetir o mesmo snapshot entre jogadores. */
+  private lastEffectPresentationKey: string | null = null;
   private disposed = false;
 
   constructor(
@@ -542,8 +544,20 @@ export class BattleScene extends Phaser.Scene {
     this.stepTimer = null;
   }
 
-  /** Mostra números de dano e cura e o clarão da área da habilidade, se houver. */
+  /** Mostra os efeitos uma única vez, mesmo quando o snapshot é retransmitido aos demais jogadores. */
   private playEffects(): void {
+    const lastAbilityUse = [...this.gameState.log].reverse().find(
+      (entry) => entry.kind === 'ability' && entry.message.includes(' usou '),
+    )?.message ?? null;
+    const presentationKey = JSON.stringify([
+      this.gameState.lastDamage,
+      this.gameState.lastHealing,
+      this.gameState.lastEffect,
+      lastAbilityUse,
+    ]);
+    if (presentationKey === this.lastEffectPresentationKey) return;
+    this.lastEffectPresentationKey = presentationKey;
+
     this.showDamageEvents(this.gameState.lastDamage);
     this.showHealEvents(this.gameState.lastHealing);
     const effect = this.gameState.lastEffect;
