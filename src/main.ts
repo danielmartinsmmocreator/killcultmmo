@@ -503,6 +503,21 @@ async function finishExpeditionAndReturn(): Promise<void> {
   showPreparation(true);
 }
 
+async function syncCampaignPermanentGoldFromWallet(): Promise<boolean> {
+  if (!supabase || !activeUserId || !campaign) return false;
+  const { data, error } = await supabase
+    .from('player_wallet')
+    .select('gold')
+    .eq('user_id', activeUserId)
+    .single();
+  if (error || !data) {
+    console.error('Falha ao sincronizar o ouro permanente da carteira:', error);
+    return false;
+  }
+  campaign.syncPermanentGold(Number(data.gold));
+  return true;
+}
+
 function persistCampaignSnapshot(): void {
   if (!supabase || !campaign || !activeExpeditionId) return;
   if (snapshotSaveTimer !== null) window.clearTimeout(snapshotSaveTimer);
@@ -614,8 +629,14 @@ async function startExpedition(startFloor = 1): Promise<boolean> {
     return false;
   }
   activeExpeditionId = expeditionId as string;
+  // A RPC já descontou o custo na carteira. Sincroniza o saldo autoritativo antes
+  // de gerar o snapshot, para não restaurar o valor anterior como ouro permanente.
+  const walletSynced = await syncCampaignPermanentGoldFromWallet();
+  if (!walletSynced) {
+    window.alert('A expedição foi criada e o salto foi processado, mas não foi possível atualizar o saldo da carteira. Não atualize a página; tente novamente em instantes.');
+    return false;
+  }
   // O estado inicial precisa existir no banco antes de o jogador entrar no combate.
-  // Assim, um refresh imediato nunca encontra uma expedição ativa sem snapshot.
   campaign.syncActiveEncounter();
   const initialSnapshotSaved = await saveCampaignSnapshotNow(activeExpeditionId);
   if (!initialSnapshotSaved) {
@@ -690,6 +711,14 @@ async function enterGame(userId: string): Promise<void> {
     if (active?.active && active.expedition_id) {
       if (active.snapshot_version === 1 && active.state_snapshot && campaign.restoreSnapshot(active.state_snapshot)) {
         activeExpeditionId = active.expedition_id;
+        // A carteira é a fonte da verdade para o ouro permanente; o snapshot pode
+        // ter sido gravado antes de uma cobrança ou atualização da carteira.
+        if (!(await syncCampaignPermanentGoldFromWallet())) {
+          throw new Error('Não foi possível sincronizar seu ouro permanente. Tente novamente para evitar restaurar um saldo desatualizado.');
+        }
+        if (!(await saveCampaignSnapshotNow(active.expedition_id))) {
+          throw new Error('Não foi possível atualizar o estado salvo com o saldo atual da carteira. Tente novamente.');
+        }
         launchExpeditionBattle(true);
         return;
       }
@@ -700,7 +729,8 @@ async function enterGame(userId: string): Promise<void> {
       const isFreshSkippedExpedition = Number.isInteger(savedFloor) && savedFloor > 1 && (savedFloor - 1) % 10 === 0;
       if (isFreshSkippedExpedition && campaign.debugJumpToFloor(savedFloor)) {
         activeExpeditionId = active.expedition_id;
-        const recoveredSnapshotSaved = await saveCampaignSnapshotNow(active.expedition_id);
+        const walletSynced = await syncCampaignPermanentGoldFromWallet();
+        const recoveredSnapshotSaved = walletSynced && await saveCampaignSnapshotNow(active.expedition_id);
         if (recoveredSnapshotSaved) {
           launchExpeditionBattle(true);
           return;

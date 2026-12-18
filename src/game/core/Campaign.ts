@@ -283,6 +283,14 @@ export class Campaign {
     }
   }
 
+  /** Atualiza a base permanente da carteira sem apagar ouro temporário ganho nesta expedição. */
+  syncPermanentGold(gold: number): void {
+    if (!Number.isFinite(gold)) return;
+    const temporaryGold = Math.max(0, this.gold - this.retainedGold);
+    this.retainedGold = Math.max(0, Math.trunc(gold));
+    this.gold = this.retainedGold + temporaryGold;
+  }
+
   /** Estado completo dos equipamentos permanentes, no formato aceito pela RPC do Supabase. */
   getPersistedEquipment(): { character_id: string; inventory_item_id: string; slot: string }[] {
     const result: { character_id: string; inventory_item_id: string; slot: string }[] = [];
