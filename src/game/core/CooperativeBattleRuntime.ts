@@ -23,6 +23,9 @@ export class CooperativeBattleRuntime {
   private disposed = false;
   private processingRound = false;
   private processingPlayerAction = false;
+  private readonly processingPlayerActionKeys = new Set<string>();
+  private readonly completedPlayerActionKeys = new Set<string>();
+  private readonly pendingPlayerActionSnapshots = new Map<string, Record<string, unknown>>();
   private submittingAction = false;
   private snapshotSignature = '';
   private readonly progressionEvents: CooperativeProgressionEvent[] = [];
@@ -213,6 +216,13 @@ export class CooperativeBattleRuntime {
       }
       this.snapshotSignature = signature;
     }
+    for (const action of session.submitted_actions) {
+      if (action.processed_at) {
+        const key = this.playerActionKey(session.turn_number, action);
+        this.completedPlayerActionKeys.add(key);
+        this.pendingPlayerActionSnapshots.delete(key);
+      }
+    }
     if (session.state_snapshot) await this.processCooperativeProgressionEvents(session.state_snapshot);
     if (session.status === 'active' && !this.isOwnHeroAlive()) {
       this.leaveToLobby();
@@ -231,6 +241,14 @@ export class CooperativeBattleRuntime {
   }
 
   /** O líder executa e anima uma única ação antes de liberar o próximo jogador. */
+  private playerActionKey(
+    roundNumber: number,
+    action: CooperativeSessionState['submitted_actions'][number],
+  ): string {
+    return `${roundNumber}:${action.character_id}:${action.actor_user_id}:${action.created_at}`;
+  }
+
+  /** O líder executa uma ação uma única vez; falhas de rede repetem apenas a confirmação do snapshot. */
   private async processSubmittedPlayerAction(session: CooperativeSessionState): Promise<void> {
     const campaign = this.campaign;
     const client = this.client;
@@ -241,36 +259,49 @@ export class CooperativeBattleRuntime {
       return;
     }
 
-    this.processingPlayerAction = true;
-    try {
-      if (!campaign.restoreSnapshot(session.state_snapshot)) {
-        throw new Error('Não foi possível restaurar o estado antes da ação individual.');
-      }
-      this.snapshotSignature = JSON.stringify(session.state_snapshot);
-      const heroUid = Campaign.cooperativeHeroUid(pending.character_id);
-      campaign.battle.setCooperativeActor(heroUid);
-      const accepted = campaign.battle.applyCooperativeAction(
-        heroUid,
-        pending.action_payload as CooperativeAction,
-      );
-      if (!accepted) throw new Error('A ação do jogador não pôde ser aplicada ao herói selecionado.');
-      // A simulação do líder pode aplicar a ação de outro participante; devolve
-      // imediatamente o controle local ao personagem deste cliente.
-      campaign.battle.setCooperativeActor(Campaign.cooperativeHeroUid(this.characterId));
+    const actionKey = this.playerActionKey(session.turn_number, pending);
+    if (this.completedPlayerActionKeys.has(actionKey) || this.processingPlayerActionKeys.has(actionKey)) return;
 
-      // Aguarda a animação do movimento/efeito terminar antes de liberar o próximo herói.
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 560));
-      const snapshot = this.exportSharedSnapshot();
+    this.processingPlayerAction = true;
+    this.processingPlayerActionKeys.add(actionKey);
+    try {
+      // Se a confirmação anterior sofreu timeout/queda de conexão, reutiliza o
+      // snapshot já calculado. Nunca reaplica dano, cura ou habilidade.
+      let snapshot = this.pendingPlayerActionSnapshots.get(actionKey);
+      if (!snapshot) {
+        if (!campaign.restoreSnapshot(session.state_snapshot)) {
+          throw new Error('Não foi possível restaurar o estado antes da ação individual.');
+        }
+        this.snapshotSignature = JSON.stringify(session.state_snapshot);
+        const heroUid = Campaign.cooperativeHeroUid(pending.character_id);
+        campaign.battle.setCooperativeActor(heroUid);
+        const accepted = campaign.battle.applyCooperativeAction(
+          heroUid,
+          pending.action_payload as CooperativeAction,
+        );
+        if (!accepted) throw new Error('A ação do jogador não pôde ser aplicada ao herói selecionado.');
+        campaign.battle.setCooperativeActor(Campaign.cooperativeHeroUid(this.characterId));
+
+        // Aguarda a animação terminar antes de publicar o resultado.
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 560));
+        snapshot = this.exportSharedSnapshot();
+        this.pendingPlayerActionSnapshots.set(actionKey, snapshot);
+      }
+
       await client.completePlayerAction(pending.character_id, snapshot);
+      this.completedPlayerActionKeys.add(actionKey);
+      this.pendingPlayerActionSnapshots.delete(actionKey);
       this.snapshotSignature = JSON.stringify(snapshot);
     } catch (error) {
+      // Mantém o snapshot calculado em memória para que a próxima sincronização
+      // tente somente confirmar a ação, sem executar o efeito novamente.
       this.showError(error instanceof Error ? error.message : 'Falha ao executar a ação individual.');
     } finally {
+      this.processingPlayerActionKeys.delete(actionKey);
       this.processingPlayerAction = false;
     }
   }
 
-  /** Após o último herói agir, começa a fase automática de ataques e resposta dos monstros. */
   private async resolveSubmittedActions(session: CooperativeSessionState): Promise<void> {
     const campaign = this.campaign;
     if (!campaign || !this.client || !session.state_snapshot || this.processingRound) return;
