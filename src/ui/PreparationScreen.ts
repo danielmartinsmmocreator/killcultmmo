@@ -332,7 +332,7 @@ export class PreparationScreen {
     for (const label of ['Guildas','Itens','PVP','Mercado Global','Eventos','Configuração']) { const button=document.createElement('button'); button.type='button'; button.textContent=label; button.addEventListener('click',()=>{if(label==='Itens'){this.inventoryOpen=true;this.render();}else if(label==='Guildas'){this.onOpenGuilds?.();}else if(label==='Expedições'){this.onOpenExpeditions?.();}else if(label==='Configuração'){settingsModal.hidden=false;}else{this.message=label+' · EM BREVE';this.render();}}); roster.append(button); }
     const skipRange = document.createElement('section');
     skipRange.className = 'prep-skip-range';
-    let selectedSkipRange = Math.max(1, this.maxUnlockedSkipRange);
+    let selectedSkipRange = Math.max(2, this.maxUnlockedSkipRange);
     const skipTitle = document.createElement('strong');
     skipTitle.textContent = 'PULAR ANDAR';
     const skipControls = document.createElement('div');
@@ -355,20 +355,20 @@ export class PreparationScreen {
       return expectedGold * 3;
     };
     const updateSkipControls = (): void => {
-      const unlocked = this.maxUnlockedSkipRange > 0;
+      const unlocked = this.maxUnlockedSkipRange >= 2;
       rangeLabel.textContent = 'FAIXA ' + selectedSkipRange;
       skipCost.textContent = calculateSkipCost(selectedSkipRange).toLocaleString('pt-BR') + ' ouro';
-      previousRange.disabled = !unlocked || selectedSkipRange <= 1;
+      previousRange.disabled = !unlocked || selectedSkipRange <= 2;
       nextRange.disabled = !unlocked || selectedSkipRange >= this.maxUnlockedSkipRange;
       skipConfirm.disabled = !unlocked || !this.onSkipRange;
-      skipConfirm.title = unlocked ? 'Pular para a faixa selecionada' : 'Derrote chefes e extraia para desbloquear saltos';
+      skipConfirm.title = unlocked ? 'Pular para a faixa selecionada' : 'Derrote o chefe da faixa 4 para desbloquear saltos';
     };
-    previousRange.addEventListener('click', () => { selectedSkipRange = Math.max(1, selectedSkipRange - 1); updateSkipControls(); });
+    previousRange.addEventListener('click', () => { selectedSkipRange = Math.max(2, selectedSkipRange - 1); updateSkipControls(); });
     nextRange.addEventListener('click', () => { selectedSkipRange = Math.min(this.maxUnlockedSkipRange, selectedSkipRange + 1); updateSkipControls(); });
     skipConfirm.addEventListener('click', async () => {
-      if (!this.onSkipRange || selectedSkipRange < 1 || selectedSkipRange > this.maxUnlockedSkipRange) return;
+      if (!this.onSkipRange || selectedSkipRange < 2 || selectedSkipRange > this.maxUnlockedSkipRange) return;
       const cost = calculateSkipCost(selectedSkipRange);
-      if (this.campaign.gold < cost) { window.alert('Ouro insuficiente para pular para essa faixa.'); return; }
+      if (this.campaign.gold < cost) { window.alert('Ouro permanente insuficiente para pular para essa faixa.'); return; }
       if (!window.confirm('Pular para a faixa ' + selectedSkipRange + ' por ' + cost.toLocaleString('pt-BR') + ' ouro?')) return;
       skipConfirm.disabled = true;
       const succeeded = await this.onSkipRange(selectedSkipRange, cost);

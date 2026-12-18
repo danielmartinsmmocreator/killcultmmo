@@ -85,7 +85,7 @@ export class Campaign {
     this.battle = new GameState(
       () => this.createEncounter(),
       (hero) => this.inventory.specialBonusesFor(hero),
-      onProgressionEvent,
+      (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' ? { floor: this.floorNumber } : {}) }),
     );
     this.battle.subscribe(() => {
       this.collectMonsterRewards();

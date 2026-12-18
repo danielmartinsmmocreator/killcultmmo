@@ -59,7 +59,7 @@ import { chooseTelegraphTarget, createTelegraphIntent, selectTelegraphedAttack }
 type Listener = (event: GameEvent) => void;
 
 export type ProgressionPersistenceEvent =
-  | { eventId: string; kind: 'kill'; classId: string; heroUid: string; monsterMaxHp: number; monsterDamage: number; monsterRank: 'normal' | 'mini-boss' | 'boss' }
+  | { eventId: string; kind: 'kill'; classId: string; heroUid: string; monsterMaxHp: number; monsterDamage: number; monsterRank: 'normal' | 'mini-boss' | 'boss'; floor?: number; expeditionId?: string }
   | { eventId: string; kind: 'death'; classId: string; heroUid: string };
 
 export type CooperativeBattleAction =

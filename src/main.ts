@@ -31,6 +31,7 @@ let activeUserId: string | null = null;
 let loadingUserId: string | null = null;
 let playerNickname = 'JOGADOR';
 let playerHighestFloor = 1;
+let playerHighestBossFloor = 0;
 let isGameMaster = false;
 let progressionSaveWarningShown = false;
 let activeExpeditionId: string | null = null;
@@ -60,6 +61,7 @@ function showAuth(): void {
   activeUserId = null;
   isGameMaster = false;
   playerHighestFloor = 1;
+  playerHighestBossFloor = 0;
   gameRoot.hidden = true;
   gameRoot.style.display = 'none';
   if (!isSupabaseConfigured) {
@@ -164,11 +166,11 @@ function showPreparation(resetCampaign = false): void {
   snapshotSaveTimer = null;
   gameRoot.hidden = true;
   gameRoot.style.display = 'none';
-  new PreparationScreen(panel, campaign, startExpedition, playerNickname, persistEquipmentChange, persistInventorySale, async () => {
+  new PreparationScreen(panel, campaign, () => { void startExpedition(); }, playerNickname, persistEquipmentChange, persistInventorySale, async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) window.alert('Não foi possível sair: ' + error.message);
-  }, 0, undefined, isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions);
+  }, Math.floor(playerHighestBossFloor / 20), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions);
 }
 
 const PROGRESSION_QUEUE_PREFIX = 'killcult:pending-progression:';
@@ -189,7 +191,9 @@ function readPendingProgressionEvents(userId: string): ProgressionPersistenceEve
         event.kind === 'kill' &&
         typeof event.monsterMaxHp === 'number' &&
         typeof event.monsterDamage === 'number' &&
-        (event.monsterRank === 'normal' || event.monsterRank === 'mini-boss' || event.monsterRank === 'boss')
+        (event.monsterRank === 'normal' || event.monsterRank === 'mini-boss' || event.monsterRank === 'boss') &&
+        (event.floor === undefined || (Number.isInteger(event.floor) && event.floor >= 1 && event.floor <= 100)) &&
+        (event.expeditionId === undefined || typeof event.expeditionId === 'string')
       ))
     );
   } catch (error) {
@@ -223,6 +227,18 @@ async function flushPendingProgressionEvents(): Promise<void> {
         console.error('Personagem sem ID persistido; evento de XP permanece na fila.');
         break;
       }
+      if (event.kind === 'kill' && event.monsterRank === 'boss' && typeof event.floor === 'number' && Number.isInteger(event.floor) && typeof event.expeditionId === 'string') {
+        const { error: bossError } = await supabase!.rpc('record_player_boss_victory', {
+          p_expedition_id: event.expeditionId,
+          p_event_id: event.eventId,
+          p_floor: event.floor,
+        });
+        if (bossError) {
+          console.error('Falha ao registrar a vitória do chefe; o evento foi mantido na fila:', bossError);
+          break;
+        }
+        playerHighestBossFloor = Math.max(playerHighestBossFloor, event.floor);
+      }
       const { error } = await supabase!.rpc('apply_character_xp_event', {
         p_character_id: characterId,
         p_event_id: event.eventId,
@@ -251,8 +267,11 @@ async function flushPendingProgressionEvents(): Promise<void> {
 
 async function persistProgressionEvent(event: ProgressionPersistenceEvent): Promise<void> {
   if (!activeUserId || !campaign) return;
+  const persistedEvent: ProgressionPersistenceEvent = event.kind === 'kill' && event.monsterRank === 'boss'
+    ? { ...event, expeditionId: activeExpeditionId ?? undefined }
+    : event;
   const pending = readPendingProgressionEvents(activeUserId);
-  if (!pending.some((queued) => queued.eventId === event.eventId)) pending.push(event);
+  if (!pending.some((queued) => queued.eventId === persistedEvent.eventId)) pending.push(persistedEvent);
   if (!writePendingProgressionEvents(activeUserId, pending)) {
     console.error('O evento de progressão não pôde ser armazenado localmente.');
     if (!progressionSaveWarningShown) {
@@ -536,12 +555,13 @@ function launchExpeditionBattle(restored = false): void {
   persistCampaignSnapshot();
 }
 
-async function startExpedition(): Promise<void> {
-  if (!campaign || !supabase || activeExpeditionId) return;
+async function startExpedition(startFloor = 1): Promise<boolean> {
+  if (!campaign || !supabase || activeExpeditionId) return false;
+  if (!Number.isInteger(startFloor) || startFloor < 1 || startFloor > 90 || (startFloor - 1) % 10 !== 0) return false;
   const characterIds = campaign.getActivePersistedCharacterIds();
   if (characterIds.length !== campaign.activeParty.length) {
     window.alert('Não foi possível identificar todos os personagens selecionados no banco de dados.');
-    return;
+    return false;
   }
 
   const { error: formationError } = await supabase.rpc('save_player_party_formation', {
@@ -550,11 +570,12 @@ async function startExpedition(): Promise<void> {
   if (formationError) {
     console.error('Falha ao salvar a formação:', formationError);
     window.alert('Não foi possível salvar sua formação. A expedição não foi iniciada; tente novamente.');
-    return;
+    return false;
   }
 
   const { data: expeditionId, error } = await supabase.rpc('start_player_expedition', {
     p_character_ids: characterIds,
+    p_start_floor: startFloor,
   });
 
   if (error?.message.toLowerCase().includes('expedição ativa')) {
@@ -562,17 +583,25 @@ async function startExpedition(): Promise<void> {
       'Você já possui uma expedição em andamento. Ela não pode ser substituída por uma nova campanha. ' +
       'Ao retornar, você deverá continuar essa mesma expedição; após 10 minutos sem atividade, ela será encerrada como derrota por inatividade.'
     );
-    return;
+    return false;
   }
 
   if (error || !expeditionId) {
     console.error('Falha ao iniciar expedição:', error);
-    window.alert('Não foi possível registrar sua expedição no servidor. Tente novamente.');
-    return;
+    window.alert(error?.message?.includes('Ouro insuficiente')
+      ? 'Você não possui ouro permanente suficiente para pular para essa faixa.'
+      : 'Não foi possível registrar sua expedição no servidor. Tente novamente.');
+    return false;
   }
 
+  if (startFloor > 1 && !campaign.debugJumpToFloor(startFloor)) {
+    await supabase.rpc('finish_player_expedition', { p_expedition_id: expeditionId, p_result: 'combat_defeat' });
+    window.alert('Não foi possível preparar o andar selecionado. A expedição foi encerrada sem iniciar.');
+    return false;
+  }
   activeExpeditionId = expeditionId as string;
   launchExpeditionBattle(false);
+  return true;
 }
 
 function showPlayerDataError(userId: string, message: string): void {
@@ -615,6 +644,7 @@ async function enterGame(userId: string): Promise<void> {
     if (activeUserId !== userId) return;
     playerNickname = playerData.nickname;
     playerHighestFloor = Math.max(1, playerData.highestFloor);
+    playerHighestBossFloor = Math.max(0, playerData.highestBossFloor);
     const { data: gameMasterData, error: gameMasterError } = await supabase!.rpc('is_current_user_game_master');
     if (gameMasterError) throw new Error('Não foi possível verificar as permissões de Game Master. Confira se a migration de permissões GM foi aplicada: ' + gameMasterError.message);
     isGameMaster = gameMasterData === true;
