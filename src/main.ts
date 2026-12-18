@@ -526,6 +526,20 @@ function persistCampaignSnapshot(): void {
   }, 250);
 }
 
+async function saveCampaignSnapshotNow(expeditionId: string): Promise<boolean> {
+  if (!supabase || !campaign || activeExpeditionId !== expeditionId) return false;
+  const { error } = await supabase.rpc('save_player_expedition_snapshot', {
+    p_expedition_id: expeditionId,
+    p_current_floor: campaign.floorNumber,
+    p_state_snapshot: campaign.exportSnapshot(),
+  });
+  if (error) {
+    console.error('Falha ao salvar o estado inicial da expedição:', error);
+    return false;
+  }
+  return true;
+}
+
 function launchExpeditionBattle(restored = false): void {
   if (!campaign || !activeExpeditionId) return;
   // Na campanha nova, aplica a equipe escolhida antes do primeiro snapshot.
@@ -600,7 +614,15 @@ async function startExpedition(startFloor = 1): Promise<boolean> {
     return false;
   }
   activeExpeditionId = expeditionId as string;
-  launchExpeditionBattle(false);
+  // O estado inicial precisa existir no banco antes de o jogador entrar no combate.
+  // Assim, um refresh imediato nunca encontra uma expedição ativa sem snapshot.
+  campaign.syncActiveEncounter();
+  const initialSnapshotSaved = await saveCampaignSnapshotNow(activeExpeditionId);
+  if (!initialSnapshotSaved) {
+    window.alert('A expedição foi criada, mas não foi possível salvar seu estado inicial. Não atualize a página; tente novamente em instantes.');
+    return false;
+  }
+  launchExpeditionBattle(true);
   return true;
 }
 
@@ -662,15 +684,29 @@ async function enterGame(userId: string): Promise<void> {
       expedition_id?: string;
       state_snapshot?: unknown;
       snapshot_version?: number;
+      current_floor?: number;
     } | null;
 
     if (active?.active && active.expedition_id) {
-      if (active.snapshot_version !== 1 || !active.state_snapshot || !campaign.restoreSnapshot(active.state_snapshot)) {
-        throw new Error('Existe uma expedição ativa, mas seu estado salvo está ausente ou incompatível. Nenhuma nova campanha foi iniciada para evitar apagar seu progresso.');
+      if (active.snapshot_version === 1 && active.state_snapshot && campaign.restoreSnapshot(active.state_snapshot)) {
+        activeExpeditionId = active.expedition_id;
+        launchExpeditionBattle(true);
+        return;
       }
-      activeExpeditionId = active.expedition_id;
-      launchExpeditionBattle(true);
-      return;
+
+      // Recuperação restrita a uma expedição recém-criada por salto de faixa:
+      // sem snapshot e ainda exatamente no primeiro andar da faixa, nenhum turno foi perdido.
+      const savedFloor = Number(active.current_floor);
+      const isFreshSkippedExpedition = Number.isInteger(savedFloor) && savedFloor > 1 && (savedFloor - 1) % 10 === 0;
+      if (isFreshSkippedExpedition && campaign.debugJumpToFloor(savedFloor)) {
+        activeExpeditionId = active.expedition_id;
+        const recoveredSnapshotSaved = await saveCampaignSnapshotNow(active.expedition_id);
+        if (recoveredSnapshotSaved) {
+          launchExpeditionBattle(true);
+          return;
+        }
+      }
+      throw new Error('Existe uma expedição ativa, mas seu estado salvo está ausente ou incompatível. Nenhuma nova campanha foi iniciada para evitar apagar seu progresso.');
     }
 
     activeExpeditionId = null;
