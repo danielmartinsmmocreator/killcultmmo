@@ -66,6 +66,7 @@ export class GuildScreen {
   private message = '';
   private chatChannel: RealtimeChannel | null = null;
   private chatGuildId: string | null = null;
+  private disposed = false;
   private chatMessages: GuildChatMessage[] = [];
   private chatMessagesRoot: HTMLElement | null = null;
   private activeGuildTab = 'chat';
@@ -187,22 +188,31 @@ export class GuildScreen {
   }
 
   private disposeChatSubscription(): void {
-    if (this.chatChannel && supabase) void supabase.removeChannel(this.chatChannel);
+    const channel = this.chatChannel;
     this.chatChannel = null;
     this.chatGuildId = null;
+    if (channel && supabase) {
+      // A remoção é assíncrona. Cada inscrição usa um tópico exclusivo para
+      // que uma tela reaberta nunca reutilize um canal ainda em encerramento.
+      void supabase.removeChannel(channel);
+    }
   }
 
   dispose(): void {
+    this.disposed = true;
     this.disposeChatSubscription();
     this.chatMessagesRoot = null;
   }
 
   private ensureChatSubscription(guildId: string): void {
-    if (!supabase || this.chatGuildId === guildId) return;
+    if (this.disposed || !supabase || this.chatGuildId === guildId) return;
     this.disposeChatSubscription();
     this.chatGuildId = guildId;
+    const subscriptionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
     this.chatChannel = supabase
-      .channel('guild-chat-' + guildId)
+      .channel('guild-chat-' + guildId + '-' + subscriptionId)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
