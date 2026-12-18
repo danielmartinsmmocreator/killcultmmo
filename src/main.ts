@@ -723,20 +723,22 @@ async function enterGame(userId: string): Promise<void> {
         return;
       }
 
-      // Recuperação restrita a uma expedição recém-criada por salto de faixa:
-      // sem snapshot e ainda exatamente no primeiro andar da faixa, nenhum turno foi perdido.
+      // Recuperação de segurança: quando o snapshot está ausente/incompatível,
+      // reconstrói o encontro no último andar confirmado pelo servidor. Isso pode
+      // reiniciar apenas a batalha atual, mas mantém a expedição e evita bloqueio total.
       const savedFloor = Number(active.current_floor);
-      const isFreshSkippedExpedition = Number.isInteger(savedFloor) && savedFloor > 1 && (savedFloor - 1) % 10 === 0;
-      if (isFreshSkippedExpedition && campaign.debugJumpToFloor(savedFloor)) {
+      const recoverableFloor = Number.isInteger(savedFloor) && savedFloor >= 1 && savedFloor <= 90;
+      if (recoverableFloor && campaign.debugJumpToFloor(savedFloor)) {
         activeExpeditionId = active.expedition_id;
         const walletSynced = await syncCampaignPermanentGoldFromWallet();
         const recoveredSnapshotSaved = walletSynced && await saveCampaignSnapshotNow(active.expedition_id);
         if (recoveredSnapshotSaved) {
           launchExpeditionBattle(true);
+          window.alert('A batalha salva estava incompatível e foi reconstruída no último andar confirmado pelo servidor. O progresso de andares e o ouro permanente foram preservados; o combate atual foi reiniciado.');
           return;
         }
       }
-      throw new Error('Existe uma expedição ativa, mas seu estado salvo está ausente ou incompatível. Nenhuma nova campanha foi iniciada para evitar apagar seu progresso.');
+      throw new Error('Existe uma expedição ativa, mas não foi possível recuperar o estado salvo. Nenhuma nova campanha foi iniciada para proteger seu progresso.');
     }
 
     activeExpeditionId = null;
