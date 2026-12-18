@@ -6,7 +6,7 @@ import type { ProgressionPersistenceEvent } from './game/core/GameState';
 import { BattleScene } from './game/scenes/BattleScene';
 import { SidePanel } from './ui/SidePanel';
 import { PreparationScreen } from './ui/PreparationScreen';
-import { AuthScreen } from './ui/AuthScreen';
+import { AuthScreen, PasswordUpdateScreen } from './ui/AuthScreen';
 import { GuildScreen } from './ui/GuildScreen';
 import { ExpeditionLobbyScreen } from './ui/ExpeditionLobbyScreen';
 import { CooperativeBattleRuntime } from './game/core/CooperativeBattleRuntime';
@@ -666,11 +666,32 @@ if (!supabase || !isSupabaseConfigured) {
     else showAuth();
   });
 
+  let passwordRecoveryActive = false;
   const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) {
+      passwordRecoveryActive = true;
+      destroyGame();
+      activeUserId = null;
+      gameRoot.hidden = true;
+      gameRoot.style.display = 'none';
+      new PasswordUpdateScreen(panel, () => {
+        void supabase!.auth.signOut().then(({ error }) => {
+          if (error) {
+            console.error('Senha alterada, mas não foi possível encerrar a sessão:', error);
+            passwordRecoveryActive = false;
+            showAuth();
+          }
+        });
+      });
+      return;
+    }
+    if (passwordRecoveryActive && event === 'USER_UPDATED') return;
     if (event === 'SIGNED_OUT' || !session) {
+      passwordRecoveryActive = false;
       showAuth();
       return;
     }
+    if (passwordRecoveryActive) return;
     void enterGame(session.user.id);
   });
 
