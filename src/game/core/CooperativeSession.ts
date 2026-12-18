@@ -71,6 +71,7 @@ export class CooperativeSessionClient {
   private channel: RealtimeChannel | null = null;
   private disposed = false;
   private refreshInFlight: Promise<CooperativeSessionState | null> | null = null;
+  private submitInFlight: Promise<SubmitResult> | null = null;
   private current: CooperativeSessionState | null = null;
 
   readonly sessionId: string;
@@ -174,20 +175,25 @@ export class CooperativeSessionClient {
   }
 
   async submitAction(action: CooperativeAction): Promise<SubmitResult> {
-    if (!supabase) throw new Error('Supabase não está configurado.');
-    const session = this.current ?? await this.refresh();
-    if (!session) throw new Error('Sessão cooperativa indisponível.');
-    if (!this.canAct) throw new Error('Ainda não é sua vez de agir ou a rodada está sendo resolvida.');
-    const { data, error } = await supabase.rpc('submit_coop_expedition_action', {
-      p_session_id: this.sessionId,
-      p_expected_version: session.state_version,
-      p_character_id: this.characterId,
-      p_action: action,
-    });
-    if (error) throw new Error(error.message);
-    const result = data as SubmitResult;
-    await this.refresh();
-    return result;
+    if (this.submitInFlight) throw new Error('Sua ação já está sendo enviada. Aguarde a confirmação.');
+    this.submitInFlight = (async () => {
+      if (!supabase) throw new Error('Supabase não está configurado.');
+      const session = this.current ?? await this.refresh();
+      if (!session) throw new Error('Sessão cooperativa indisponível.');
+      if (!this.canAct) throw new Error('Ainda não é sua vez de agir ou a rodada está sendo resolvida.');
+      const { data, error } = await supabase.rpc('submit_coop_expedition_action', {
+        p_session_id: this.sessionId,
+        p_expected_version: session.state_version,
+        p_character_id: this.characterId,
+        p_action: action,
+      });
+      if (error) throw new Error(error.message);
+      const result = data as SubmitResult;
+      // A trava só é liberada depois de o servidor confirmar e a sessão atualizar.
+      await this.refresh();
+      return result;
+    })().finally(() => { this.submitInFlight = null; });
+    return this.submitInFlight;
   }
 
   /** Publica o estado inicial uma única vez, antes de qualquer ação da primeira rodada. */
