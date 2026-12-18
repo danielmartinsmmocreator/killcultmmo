@@ -23,6 +23,11 @@ export class CooperativeBattleRuntime {
   private disposed = false;
   private processingRound = false;
   private processingPlayerAction = false;
+  /** Evita reaplicar a mesma ação quando eventos Realtime atrasados chegam fora de ordem. */
+  private readonly processingPlayerActionKeys = new Set<string>();
+  private readonly completedPlayerActionKeys = new Set<string>();
+  /** Snapshot calculado é reutilizado se a confirmação no servidor falhar por instabilidade de rede. */
+  private readonly pendingPlayerActionSnapshots = new Map<string, Record<string, unknown>>();
   private submittingAction = false;
   private snapshotSignature = '';
   private readonly progressionEvents: CooperativeProgressionEvent[] = [];
@@ -213,6 +218,15 @@ export class CooperativeBattleRuntime {
       }
       this.snapshotSignature = signature;
     }
+    // Uma atualização atrasada pode trazer novamente a mesma ação como pendente.
+    // Registra confirmações do servidor antes de processar qualquer evento recebido.
+    for (const action of session.submitted_actions) {
+      if (action.processed_at) {
+        const key = this.playerActionKey(session.turn_number, action);
+        this.completedPlayerActionKeys.add(key);
+        this.pendingPlayerActionSnapshots.delete(key);
+      }
+    }
     if (session.state_snapshot) await this.processCooperativeProgressionEvents(session.state_snapshot);
     if (session.status === 'active' && !this.isOwnHeroAlive()) {
       this.leaveToLobby();
@@ -230,43 +244,65 @@ export class CooperativeBattleRuntime {
     }
   }
 
-  /** O líder executa e anima uma única ação antes de liberar o próximo jogador. */
+  /** Identifica a ação no escopo da rodada, mesmo quando o Realtime entrega snapshots antigos. */
+  private playerActionKey(
+    roundNumber: number,
+    action: CooperativeSessionState['submitted_actions'][number],
+  ): string {
+    return `${roundNumber}:${action.character_id}:${action.actor_user_id}:${action.created_at}`;
+  }
+
+  /** O líder aplica cada ação uma única vez, independentemente de quantas atualizações Realtime cheguem. */
   private async processSubmittedPlayerAction(session: CooperativeSessionState): Promise<void> {
     const campaign = this.campaign;
     const client = this.client;
-    if (!campaign || !client || this.processingPlayerAction || !session.state_snapshot) return;
+    if (!campaign || !client || !session.state_snapshot) return;
     const pending = session.submitted_actions.find((action) => !action.processed_at);
     if (!pending) {
       this.showError('O servidor marcou uma ação em processamento, mas não encontrou a ação pendente.');
       return;
     }
 
-    this.processingPlayerAction = true;
-    try {
-      if (!campaign.restoreSnapshot(session.state_snapshot)) {
-        throw new Error('Não foi possível restaurar o estado antes da ação individual.');
-      }
-      this.snapshotSignature = JSON.stringify(session.state_snapshot);
-      const heroUid = Campaign.cooperativeHeroUid(pending.character_id);
-      campaign.battle.setCooperativeActor(heroUid);
-      const accepted = campaign.battle.applyCooperativeAction(
-        heroUid,
-        pending.action_payload as CooperativeAction,
-      );
-      if (!accepted) throw new Error('A ação do jogador não pôde ser aplicada ao herói selecionado.');
-      // A simulação do líder pode aplicar a ação de outro participante; devolve
-      // imediatamente o controle local ao personagem deste cliente.
-      campaign.battle.setCooperativeActor(Campaign.cooperativeHeroUid(this.characterId));
+    const actionKey = this.playerActionKey(session.turn_number, pending);
+    if (this.completedPlayerActionKeys.has(actionKey) || this.processingPlayerActionKeys.has(actionKey)) return;
 
-      // Aguarda a animação do movimento/efeito terminar antes de liberar o próximo herói.
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 560));
-      const snapshot = this.exportSharedSnapshot();
+    this.processingPlayerAction = true;
+    this.processingPlayerActionKeys.add(actionKey);
+    try {
+      // Se a ação já foi aplicada e só a confirmação falhou, reutiliza o snapshot.
+      // Nunca executa novamente dano, cura, movimento ou habilidade.
+      let snapshot = this.pendingPlayerActionSnapshots.get(actionKey);
+      if (!snapshot) {
+        if (!campaign.restoreSnapshot(session.state_snapshot)) {
+          throw new Error('Não foi possível restaurar o estado antes da ação individual.');
+        }
+        this.snapshotSignature = JSON.stringify(session.state_snapshot);
+        const heroUid = Campaign.cooperativeHeroUid(pending.character_id);
+        campaign.battle.setCooperativeActor(heroUid);
+        const accepted = campaign.battle.applyCooperativeAction(
+          heroUid,
+          pending.action_payload as CooperativeAction,
+        );
+        if (!accepted) throw new Error('A ação do jogador não pôde ser aplicada ao herói selecionado.');
+        // A simulação do líder pode aplicar a ação de outro participante; devolve
+        // imediatamente o controle local ao personagem deste cliente.
+        campaign.battle.setCooperativeActor(Campaign.cooperativeHeroUid(this.characterId));
+
+        // Aguarda a animação do movimento/efeito terminar antes de liberar o próximo herói.
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 560));
+        snapshot = this.exportSharedSnapshot();
+        this.pendingPlayerActionSnapshots.set(actionKey, snapshot);
+      }
+
       await client.completePlayerAction(pending.character_id, snapshot);
+      this.completedPlayerActionKeys.add(actionKey);
+      this.pendingPlayerActionSnapshots.delete(actionKey);
       this.snapshotSignature = JSON.stringify(snapshot);
     } catch (error) {
       this.showError(error instanceof Error ? error.message : 'Falha ao executar a ação individual.');
     } finally {
-      this.processingPlayerAction = false;
+      this.processingPlayerActionKeys.delete(actionKey);
+      this.processingPlayerAction = this.processingPlayerActionKeys.size > 0;
     }
   }
 
