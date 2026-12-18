@@ -106,7 +106,7 @@ export class AuthScreen {
           if (error) throw error;
         } else {
           const { error } = await supabase.auth.resetPasswordForEmail(emailValue, {
-            options: { redirectTo: `${window.location.origin}/` },
+            redirectTo: `${window.location.origin}/`,
           });
           if (error) throw error;
           feedback.style.color = '#86efac';
