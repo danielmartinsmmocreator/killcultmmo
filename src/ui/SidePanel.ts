@@ -252,7 +252,7 @@ export class SidePanel {
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
-      boardRoot.append(this.boardActions, this.devSettingsButton, this.devPanel);
+      boardRoot.append(this.boardActions, this.devSettingsButton, this.devPanel, this.specialConfirmModal);
     } else {
       root.append(this.boardActions, this.devSettingsButton, this.devPanel);
     }
@@ -405,9 +405,9 @@ export class SidePanel {
 
   private buildSpecialConfirmModal(): void {
     this.specialConfirmModal.hidden = true;
-    this.specialConfirmModal.style.cssText = 'position:absolute;inset:0;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:5px;box-sizing:border-box;background:linear-gradient(180deg,rgba(8,6,4,.94),rgba(8,6,4,.72));pointer-events:none;';
+    this.specialConfirmModal.style.cssText = 'position:absolute;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:rgba(8,6,4,.18);pointer-events:none;';
     const dialog = el('div', 'special-confirm-modal__dialog');
-    dialog.style.cssText = 'width:100%;max-width:100%;margin-top:5px;padding:7px 5px;text-align:center;background:linear-gradient(180deg,#4a3522,#21160f);border:2px solid #d1a65d;box-shadow:inset 0 0 0 2px #21160f,0 4px 12px #000c;pointer-events:auto;';
+    dialog.style.cssText = 'width:min(330px,88%);max-width:100%;margin:0;padding:12px 14px;text-align:center;background:linear-gradient(180deg,#4a3522,#21160f);border:2px solid #d1a65d;box-shadow:inset 0 0 0 2px #21160f,0 4px 12px #000c;pointer-events:auto;';
     const heading = el('h2', undefined, 'Confirmar especial');
     heading.style.cssText = 'margin:0 0 5px;color:#f6d58a;font-size:8px;line-height:1.5;';
     this.specialConfirmText.style.cssText = 'margin:0 0 6px;color:#f0e3cc;font:10px/1.4 Arial,sans-serif;';
@@ -506,10 +506,6 @@ export class SidePanel {
 
     const heroCards = this.campaign.activeParty.map((unit) => {
       const card = this.createUnitCard(unit);
-      if (unit.uid === this.state.selectedUid && !this.specialConfirmModal.hidden) {
-        card.classList.add('special-targeting');
-        card.append(this.specialConfirmModal);
-      }
       return card;
     });
     this.heroesEl.replaceChildren(...heroCards);
