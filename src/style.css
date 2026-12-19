@@ -1466,3 +1466,141 @@ button {
   }
   .battle-hero-portrait { height: 62px; }
 }
+
+
+/* Acabamento artístico medieval: ferro escurecido, madeira entalhada e bronze gasto. */
+#app:has(.battle-hero-rail) {
+  background:
+    radial-gradient(ellipse at 48% 45%, rgba(81, 62, 43, .24), transparent 58%),
+    linear-gradient(135deg, #090807, #17130f 48%, #080706) !important;
+}
+.battle-rail--left {
+  position: relative;
+  border: 3px solid #59432e !important;
+  border-image: linear-gradient(135deg,#b08a55,#382719 28%,#8b6a42 52%,#21160f 78%,#9a7549) 1 !important;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+    linear-gradient(110deg,#211811,#100c09 58%,#1d150f) !important;
+  box-shadow: inset 0 0 0 2px #080604, inset 0 0 26px #000b, 5px 0 18px #0008;
+}
+.battle-rail--left h1 {
+  padding: 10px 8px !important;
+  border: 2px solid #8d6b43;
+  background: linear-gradient(180deg,#4a3522,#21170f 55%,#342316);
+  box-shadow: inset 0 0 0 2px #1a100a, 0 3px 8px #0009;
+  color: #f3dfb8 !important;
+  text-shadow: 1px 2px #120b06, 0 0 8px #d1a15a66;
+}
+.battle-rail--left .gold-balance,
+.battle-rail--left .campaign-box,
+.battle-rail--left .turn-box,
+.battle-rail--left .phase,
+.battle-rail--left .telegraph-box,
+.battle-rail--left .banner,
+.battle-rail--left .status,
+.battle-rail--left .log-section,
+.battle-rail--left .ability-box {
+  position: relative;
+  border: 2px solid #705235 !important;
+  outline: 1px solid #17100b;
+  background:
+    linear-gradient(135deg,rgba(204,161,99,.10),transparent 38%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#302319,#17110c) !important;
+  box-shadow: inset 0 0 0 2px #100b07, inset 0 1px #b18b5c55, 0 3px 8px #0008;
+  color: #ead9bd !important;
+}
+.battle-rail--left .log-section h2,
+.battle-rail--left .ability-box h2 {
+  color: #f0d49b !important;
+  text-shadow: 1px 2px #100a06;
+}
+.battle-rail--left .log {
+  color: #e5d7c2;
+  scrollbar-color: #84613b #17100b;
+}
+.battle-rail--left .btn-pass,
+.battle-rail--left .btn-attack,
+.battle-rail--left .btn-retreat,
+.battle-rail--left .btn-open-attributes {
+  border: 2px solid #9a7448 !important;
+  border-radius: 3px !important;
+  background-image: linear-gradient(180deg,rgba(255,225,173,.14),transparent 48%),linear-gradient(180deg,#674a2e,#342316) !important;
+  color: #f4e3c6 !important;
+  text-shadow: 1px 2px #140d08;
+  box-shadow: inset 0 0 0 2px #21160e, inset 0 1px #d3ad75, 0 4px 0 #090604, 0 6px 10px #0009;
+}
+.battle-rail--left .btn-pass { background-image: linear-gradient(180deg,#527c9a,#1c3b52) !important; border-color:#7896a6 !important; }
+.battle-rail--left .btn-attack,
+.battle-rail--left .btn-retreat { background-image: linear-gradient(180deg,#a64d3e,#54211b) !important; border-color:#b87958 !important; }
+.battle-rail--left button:hover { filter:brightness(1.13); }
+.battle-rail--left button:active { transform:translateY(2px); box-shadow:inset 0 0 0 2px #21160e,0 1px 0 #090604; }
+.battle-hero-rail {
+  border-left: 2px solid #8b6842;
+  border-right: 2px solid #8b6842;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 5px),
+    linear-gradient(90deg,#100b07,#38291c 18%,#1b130d 50%,#38291c 82%,#100b07) !important;
+  box-shadow: inset 0 0 18px #000b, 4px 0 12px #0008;
+}
+.battle-hero-rail .unit-card {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #775638 !important;
+  border-radius: 3px !important;
+  background:
+    linear-gradient(135deg,rgba(255,220,160,.12),transparent 35%),
+    linear-gradient(180deg,#30271f,#13100d) !important;
+  box-shadow: inset 0 0 0 2px #0c0907, inset 0 1px #c29a65, 0 4px 8px #000b;
+}
+.battle-hero-rail .unit-card.selected {
+  outline: 2px solid #f2c66c !important;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 2px #d7a75e, 0 0 12px #d7a75e88, 0 4px 8px #000b;
+}
+.battle-hero-portrait {
+  filter: drop-shadow(0 3px 2px #000) drop-shadow(0 0 2px #d3ad75) !important;
+}
+.battle-hero-rail .unit-name {
+  padding: 4px 2px;
+  border-top: 1px solid #795a39;
+  background: linear-gradient(180deg,#38291c,#1c140d);
+  color: #f5dfb3 !important;
+  text-shadow: 1px 1px #080604;
+}
+.battle-hero-rail .hp-bar {
+  border: 2px solid #92704a !important;
+  background: #1b100c !important;
+  box-shadow: inset 0 0 0 1px #080604;
+}
+.battle-hero-rail .hp-fill {
+  background: linear-gradient(180deg,#8ed36c,#347d39) !important;
+}
+.battle-hero-rail .hp-fill--mid { background: linear-gradient(180deg,#e9c55f,#9b681f) !important; }
+.battle-hero-rail .hp-fill--low { background: linear-gradient(180deg,#e56c57,#8b1e1e) !important; }
+.battle-hero-rail .unit-card.special-targeting {
+  overflow: visible;
+  z-index: 30;
+}
+.special-confirm-modal__dialog .btn-confirm,
+.special-confirm-modal__dialog .btn-cancel {
+  min-width: 0;
+  padding: 7px 3px !important;
+  border: 1px solid #c9a05f !important;
+  border-radius: 2px !important;
+  background: linear-gradient(180deg,#8e392c,#4d1d17) !important;
+  color: #fff0d7 !important;
+  font: 700 8px/1.35 'Press Start 2P',monospace !important;
+  box-shadow: inset 0 0 0 1px #24130c,0 2px 4px #000a;
+}
+.special-confirm-modal__dialog .btn-cancel {
+  background: linear-gradient(180deg,#756047,#34271b) !important;
+}
+#game-container {
+  border: 3px solid #725438;
+  outline: 1px solid #170f09;
+  background:
+    radial-gradient(ellipse at center,rgba(117,84,48,.22),transparent 72%),
+    linear-gradient(135deg,#1c140d,#080706 65%) !important;
+  box-shadow: inset 0 0 0 3px #0b0806, inset 0 0 34px #000d, 0 0 0 2px #a07a4b55, 0 8px 22px #000b;
+}

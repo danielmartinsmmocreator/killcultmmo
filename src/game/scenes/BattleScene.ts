@@ -308,6 +308,17 @@ export class BattleScene extends Phaser.Scene {
           const py = top + 20 + ((row * 19 + col * 11 + mark * 29) % 49);
           plate.lineBetween(px, py, px + 3 + (mark % 3), py + (mark % 2 === 0 ? 2 : -2));
         }
+        // Cantoneiras de bronze envelhecido, como placas de pedra de uma masmorra.
+        plate.lineStyle(2, 0xb18a54, 0.9);
+        const corner = 12;
+        plate.lineBetween(left + 14, top + 14, left + 14 + corner, top + 14);
+        plate.lineBetween(left + 14, top + 14, left + 14, top + 14 + corner);
+        plate.lineBetween(left + TILE_SIZE - 26, top + 14, left + TILE_SIZE - 26 - corner, top + 14);
+        plate.lineBetween(left + TILE_SIZE - 26, top + 14, left + TILE_SIZE - 26, top + 14 + corner);
+        plate.lineBetween(left + 14, top + TILE_SIZE - 26, left + 14 + corner, top + TILE_SIZE - 26);
+        plate.lineBetween(left + 14, top + TILE_SIZE - 26, left + 14, top + TILE_SIZE - 26 - corner);
+        plate.lineBetween(left + TILE_SIZE - 26, top + TILE_SIZE - 26, left + TILE_SIZE - 26 - corner, top + TILE_SIZE - 26);
+        plate.lineBetween(left + TILE_SIZE - 26, top + TILE_SIZE - 26, left + TILE_SIZE - 26, top + TILE_SIZE - 26 - corner);
         // Rebites nos quatro cantos da moldura.
         plate.fillStyle(0x17100b, 1);
         for (const [dx, dy] of [[10, 10], [TILE_SIZE - 21, 10], [10, TILE_SIZE - 21], [TILE_SIZE - 21, TILE_SIZE - 21]]) {

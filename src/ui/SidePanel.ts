@@ -248,7 +248,7 @@ export class SidePanel {
       this.devPanel,
     );
 
-    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.specialConfirmModal);
+    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal);
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
@@ -349,7 +349,7 @@ export class SidePanel {
     });
     // Evita que o clique nos controles DOM também seja interpretado como clique no tabuleiro Phaser.
     for (const button of [this.confirmButton, this.cancelButton]) {
-      for (const eventName of ['pointerdown', 'mousedown', 'touchstart', 'click']) {
+      for (const eventName of ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown']) {
         button.addEventListener(eventName, (event) => event.stopPropagation());
       }
     }
@@ -405,12 +405,15 @@ export class SidePanel {
 
   private buildSpecialConfirmModal(): void {
     this.specialConfirmModal.hidden = true;
-    this.specialConfirmModal.style.cssText = 'position:fixed;inset:0;z-index:1300;display:none;align-items:center;justify-content:center;padding:16px;pointer-events:none;';
+    this.specialConfirmModal.style.cssText = 'position:absolute;inset:0;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:5px;box-sizing:border-box;background:linear-gradient(180deg,rgba(8,6,4,.94),rgba(8,6,4,.72));pointer-events:none;';
     const dialog = el('div', 'special-confirm-modal__dialog');
-    dialog.style.cssText = 'width:min(360px,92vw);padding:16px;text-align:center;background:rgba(10,15,28,.97);border:2px solid #a78bfa;box-shadow:0 12px 50px #000c;pointer-events:auto;';
-    dialog.append(el('h2', undefined, 'Confirmar ataque especial'), this.specialConfirmText);
+    dialog.style.cssText = 'width:100%;max-width:100%;margin-top:5px;padding:7px 5px;text-align:center;background:linear-gradient(180deg,#4a3522,#21160f);border:2px solid #d1a65d;box-shadow:inset 0 0 0 2px #21160f,0 4px 12px #000c;pointer-events:auto;';
+    const heading = el('h2', undefined, 'Confirmar especial');
+    heading.style.cssText = 'margin:0 0 5px;color:#f6d58a;font-size:8px;line-height:1.5;';
+    this.specialConfirmText.style.cssText = 'margin:0 0 6px;color:#f0e3cc;font:10px/1.4 Arial,sans-serif;';
+    dialog.append(heading, this.specialConfirmText);
     const actions = el('div', 'ability-actions');
-    actions.style.cssText = 'display:flex;justify-content:center;gap:8px;';
+    actions.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;justify-content:center;gap:5px;';
     this.confirmButton.textContent = 'Confirmar ataque';
     actions.append(this.confirmButton, this.cancelButton);
     dialog.append(actions);
@@ -501,7 +504,15 @@ export class SidePanel {
     this.renderCharacterStats(selected);
     this.renderAbility(selected, canAct);
 
-    this.heroesEl.replaceChildren(...this.campaign.activeParty.map((unit) => this.createUnitCard(unit)));
+    const heroCards = this.campaign.activeParty.map((unit) => {
+      const card = this.createUnitCard(unit);
+      if (unit.uid === this.state.selectedUid && !this.specialConfirmModal.hidden) {
+        card.classList.add('special-targeting');
+        card.append(this.specialConfirmModal);
+      }
+      return card;
+    });
+    this.heroesEl.replaceChildren(...heroCards);
     this.monstersEl.replaceChildren(...this.state.monsterRoster.map((unit) => this.createUnitCard(unit)));
 
     const items = this.state.log.map((entry) => {
@@ -743,11 +754,23 @@ export class SidePanel {
 
     let card: HTMLElement;
     if (isHero) {
-      const button = el('button', 'unit-card');
-      button.type = 'button';
-      button.disabled = !alive || this.state.phase !== 'player';
-      button.addEventListener('click', () => this.state.toggleSelection(unit.uid));
-      card = button;
+      const heroCard = el('div', 'unit-card');
+      heroCard.setAttribute('role', 'button');
+      heroCard.setAttribute('aria-label', `Selecionar ${def.name}`);
+      heroCard.setAttribute('aria-pressed', String(unit.uid === this.state.selectedUid));
+      heroCard.setAttribute('aria-disabled', String(!alive || this.state.phase !== 'player'));
+      heroCard.tabIndex = alive && this.state.phase === 'player' ? 0 : -1;
+      heroCard.addEventListener('click', () => {
+        if (alive && this.state.phase === 'player') this.state.toggleSelection(unit.uid);
+      });
+      heroCard.addEventListener('keydown', (event) => {
+        if ((event.key === 'Enter' || event.key === ' ') && alive && this.state.phase === 'player') {
+          event.preventDefault();
+          event.stopPropagation();
+          this.state.toggleSelection(unit.uid);
+        }
+      });
+      card = heroCard;
     } else {
       card = el('div', 'unit-card');
     }
