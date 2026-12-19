@@ -1324,3 +1324,145 @@ button {
   display: inline-block !important;
   max-width: 100% !important;
 }
+
+
+/* Nova composição da batalha: painel de comando, coluna de heróis e tabuleiro. */
+#app:has(.battle-hero-rail) {
+  grid-template-columns: minmax(250px, 32vw) minmax(108px, 12vw) minmax(0, 1fr) !important;
+  background: #090807 !important;
+}
+#game-container {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  background: radial-gradient(ellipse at center, #21170f 0%, #090807 78%) !important;
+  padding: 8px !important;
+}
+#game-container canvas {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
+}
+.battle-rail--left {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  padding: clamp(8px, 1.1vw, 16px) !important;
+  gap: 9px !important;
+  border-right: 2px solid #4b3523;
+  background: linear-gradient(180deg, #17110d, #0c0907) !important;
+}
+.battle-rail--left h1 {
+  color: #f4e3c1 !important;
+  text-align: left !important;
+  font-size: clamp(14px, 1.45vw, 22px) !important;
+  text-shadow: 2px 3px #000;
+}
+.battle-rail--left .gold-balance {
+  border: 2px solid #9c743b !important;
+  background: linear-gradient(#6a4a22, #38230f) !important;
+  color: #ffe16b !important;
+}
+.battle-rail--left .campaign-box,
+.battle-rail--left .turn-box,
+.battle-rail--left .phase,
+.battle-rail--left .telegraph-box,
+.battle-rail--left .banner,
+.battle-rail--left .status,
+.battle-rail--left .log-section,
+.battle-rail--left .ability-box {
+  border: 1px solid #60452d !important;
+  background: #211812 !important;
+  color: #ead9bd !important;
+}
+.battle-rail--left .btn-pass,
+.battle-rail--left .btn-attack,
+.battle-rail--left .btn-retreat,
+.battle-rail--left .btn-open-attributes {
+  min-height: 42px;
+  border: 1px solid #8e6a3d !important;
+  box-shadow: inset 0 1px #d2ad78, 0 3px 0 #090604;
+  font-size: clamp(8px, .7vw, 11px) !important;
+}
+.battle-rail--left .btn-pass { background: #1749a8 !important; }
+.battle-rail--left .btn-attack,
+.battle-rail--left .btn-retreat { background: #8c2525 !important; }
+.battle-rail--left .btn-open-attributes { background: #49301f !important; }
+.battle-rail--left .log-section {
+  flex: 1 1 auto !important;
+  min-height: 120px !important;
+}
+.battle-hero-rail {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 3px;
+  overflow-y: auto;
+  border-right: 2px solid #4b3523;
+  background: linear-gradient(90deg, #100c09, #21170f 50%, #100c09);
+}
+.battle-hero-rail .unit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.battle-hero-rail .unit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #705337;
+  background: linear-gradient(#2a2018, #100c09);
+  text-align: center;
+}
+.battle-hero-rail .unit-card.selected {
+  outline: 2px solid #f4c95d;
+  outline-offset: -2px;
+}
+.battle-hero-portrait {
+  display: block;
+  width: 100%;
+  height: clamp(76px, 15vh, 142px);
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 2px 2px #000);
+}
+.battle-hero-rail .unit-info { gap: 3px; }
+.battle-hero-rail .unit-top { justify-content: center; }
+.battle-hero-rail .unit-name {
+  color: #ffe16b;
+  font-size: clamp(7px, .56vw, 9px);
+  text-align: center;
+}
+.battle-hero-rail .unit-hp { display: none; }
+.battle-hero-rail .unit-stats { display: none; }
+.battle-hero-rail .hp-bar {
+  height: 8px;
+  border: 1px solid #080604;
+  background: #3b1c16;
+}
+.battle-rail--right { display: none !important; }
+#game-container .board-floor-actions { width: min(75%, 500px); }
+@media (max-width: 760px) {
+  #app:has(.battle-hero-rail) {
+    grid-template-columns: minmax(0, 1fr) 104px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+  }
+  #game-container { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+  .battle-rail--left {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    max-height: 35vh;
+    overflow-y: auto !important;
+  }
+  .battle-hero-rail {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    max-height: 35vh;
+  }
+  .battle-hero-portrait { height: 62px; }
+}

@@ -254,58 +254,23 @@ export class BattleScene extends Phaser.Scene {
 
   private drawBoard(): void {
     this.refreshBoardBackground();
-    // Moldura sem preenchimento: não deve criar um retângulo opaco atrás das casas.
     const frame = this.add.rectangle(
       BOARD_MARGIN + BOARD_WIDTH / 2,
       BOARD_MARGIN + BOARD_HEIGHT / 2,
-      BOARD_WIDTH + 8,
-      BOARD_HEIGHT + 8,
-      0x000000,
-      0,
+      BOARD_WIDTH + 10,
+      BOARD_HEIGHT + 10,
+      0x100b08,
+      1,
     );
-    frame.setStrokeStyle(2, COLORS.frame, 0.9);
-
-    const labelStyle = {
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: '16px',
-      color: '#94a3b8',
-      resolution: 2,
-    };
+    frame.setStrokeStyle(4, 0x76563a, 1);
 
     for (let row = 0; row < BOARD_ROWS; row++) {
       for (let col = 0; col < BOARD_COLS; col++) {
         const cell: Position = { col, row };
         const { x, y } = cellToPixel(cell);
-        const floor = this.campaign.floorNumber;
-        const regionTwo = floor >= 11 && floor <= 20;
-        const regionThree = floor >= 21 && floor <= 30;
-        const regionFour = floor >= 31 && floor <= 40;
-        const regionFive = floor >= 41 && floor <= 50;
-        const regionSix = floor >= 51 && floor <= 60;
-        const regionSeven = floor >= 61 && floor <= 70;
-        const regionEight = floor >= 71 && floor <= 80;
-        const regionNine = floor >= 81 && floor <= 90;
-        const color = regionEight
-        ? ((col + row) % 2 === 0 ? 0x78350f : 0xfacc15)
-        : regionNine
-          ? ((col + row) % 2 === 0 ? 0x1e3a8a : 0x7f1d1d)
-          : regionTwo
-          ? ((col + row) % 2 === 0 ? 0x171717 : 0x7f1d1d)
-          : regionThree
-            ? ((col + row) % 2 === 0 ? 0xffffff : 0xe5e7eb)
-            : regionFour
-              ? ((col + row) % 2 === 0 ? 0x312e81 : 0x7e22ce)
-              : regionFive
-                ? ((col + row) % 2 === 0 ? 0x365314 : 0x854d0e)
-                : regionSeven
-                  ? ((col + row) % 2 === 0 ? 0x334155 : 0x0f766e)
-                  : regionSix
-                    ? ((col + row) % 2 === 0 ? 0x78350f : 0xd97706)
-                    : ((col + row) % 2 === 0 ? COLORS.tileLight : COLORS.tileDark);
-
-        const tile = this.add.rectangle(x, y, TILE_SIZE, TILE_SIZE, color, 0.3);
+        const tile = this.add.rectangle(x, y, TILE_SIZE, TILE_SIZE, 0x211811, 1);
         this.boardTiles.push({ tile, col, row });
-        tile.setStrokeStyle(1, COLORS.tileBorder);
+        tile.setStrokeStyle(2, 0x100b08, 1);
         tile.setInteractive({ useHandCursor: true });
         tile.on('pointerdown', () => this.handleCellClick(cell));
         tile.on('pointerover', () => {
@@ -318,17 +283,39 @@ export class BattleScene extends Phaser.Scene {
             this.drawOverlay();
           }
         });
-      }
-    }
 
-    // Coordenadas: colunas A-F em cima, linhas 1-6 à esquerda.
-    for (let col = 0; col < BOARD_COLS; col++) {
-      const { x } = cellToPixel({ col, row: 0 });
-      this.add.text(x, BOARD_MARGIN / 2, String.fromCharCode(65 + col), labelStyle).setOrigin(0.5);
-    }
-    for (let row = 0; row < BOARD_ROWS; row++) {
-      const { y } = cellToPixel({ col: 0, row });
-      this.add.text(BOARD_MARGIN / 2, y, String(row + 1), labelStyle).setOrigin(0.5);
+        // Casa em estilo de placa medieval: moldura de madeira, rebordo metálico
+        // e pedra escura no centro. A variação é fixa por coordenada.
+        const plate = this.add.graphics().setDepth(0);
+        const left = x - TILE_SIZE / 2 + 3;
+        const top = y - TILE_SIZE / 2 + 3;
+        const tone = (col * 7 + row * 11) % 5;
+        const stone = [0x514b43, 0x49443d, 0x575047, 0x4b463f, 0x554e45][tone];
+        plate.fillStyle(0x100b08, 1).fillRoundedRect(left + 2, top + 3, TILE_SIZE - 6, TILE_SIZE - 6, 8);
+        plate.fillStyle(0x302015, 1).fillRoundedRect(left, top, TILE_SIZE - 8, TILE_SIZE - 8, 8);
+        plate.lineStyle(3, 0x806044, 1).strokeRoundedRect(left + 1, top + 1, TILE_SIZE - 10, TILE_SIZE - 10, 7);
+        plate.lineStyle(2, 0x21150e, 1).strokeRoundedRect(left + 6, top + 6, TILE_SIZE - 20, TILE_SIZE - 20, 5);
+        plate.fillStyle(0x6b5036, 1).fillRoundedRect(left + 9, top + 9, TILE_SIZE - 26, TILE_SIZE - 26, 5);
+        plate.fillStyle(stone, 1).fillRoundedRect(left + 13, top + 13, TILE_SIZE - 34, TILE_SIZE - 34, 4);
+        plate.lineStyle(2, 0x28221c, 1).strokeRoundedRect(left + 13, top + 13, TILE_SIZE - 34, TILE_SIZE - 34, 4);
+        // Reflexo de luz nas bordas superiores e pequenos desgastes na pedra.
+        plate.lineStyle(2, 0xa17b52, 0.75);
+        plate.lineBetween(left + 13, top + 16, left + TILE_SIZE - 25, top + 16);
+        plate.lineBetween(left + 12, top + 17, left + 12, top + TILE_SIZE - 27);
+        plate.lineStyle(1, 0x29251f, 0.55);
+        for (let mark = 0; mark < 7; mark++) {
+          const px = left + 19 + ((col * 17 + row * 13 + mark * 23) % 53);
+          const py = top + 20 + ((row * 19 + col * 11 + mark * 29) % 49);
+          plate.lineBetween(px, py, px + 3 + (mark % 3), py + (mark % 2 === 0 ? 2 : -2));
+        }
+        // Rebites nos quatro cantos da moldura.
+        plate.fillStyle(0x17100b, 1);
+        for (const [dx, dy] of [[10, 10], [TILE_SIZE - 21, 10], [10, TILE_SIZE - 21], [TILE_SIZE - 21, TILE_SIZE - 21]]) {
+          plate.fillCircle(left + dx, top + dy, 2.2);
+          plate.fillStyle(0xb08a5c, 0.85).fillCircle(left + dx - 0.6, top + dy - 0.6, 0.8);
+          plate.fillStyle(0x17100b, 1);
+        }
+      }
     }
   }
 
@@ -654,7 +641,11 @@ export class BattleScene extends Phaser.Scene {
       };
       const texture = heroTextures[def.id];
       if (texture) {
-        // O PNG é 32x32; exibimos ampliado para 64x64.
+        // Contorno escuro e filete bronze para separar o sprite das placas de pedra.
+        const outline = this.add.graphics();
+        outline.lineStyle(7, 0x100b08, 1).strokeRoundedRect(-37, -41, 74, 74, 8);
+        outline.lineStyle(2, 0xc39a62, 0.95).strokeRoundedRect(-35, -39, 70, 70, 6);
+        children.push(outline);
         children.push(this.add.image(0, -4, texture).setDisplaySize(64 * span, 64 * span));
       }
     } else {

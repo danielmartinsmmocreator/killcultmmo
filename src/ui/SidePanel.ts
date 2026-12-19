@@ -6,6 +6,11 @@ import type { AttributeName } from '../game/core/progression';
 import { MONSTER_DEFINITIONS, HARPY, SATYR, CYCLOPS, GORGON, MINOTAUR, UNDERWORLD_HOUND, UNDERWORLD_WRAITH, CARD_SOLDIER, WHITE_RABBIT, GIANT_CATERPILLAR, MAD_MUSHROOM, THORN_PLANT } from '../game/data/monsters';
 import { GOBLIN_CHIEF, ABYSS_IDOL, CRIMSON_COUNTESS, DRACULA, MEDUSA, HADES, CHESHIRE_CAT, QUEEN_OF_HEARTS } from '../game/data/bosses';
 import { ITEM_DEFINITIONS } from '../game/data/items';
+import warriorPortrait from '../assets/sprites/warrior.png';
+import assassinPortrait from '../assets/sprites/assassin.png';
+import archerPortrait from '../assets/sprites/archer.png';
+import magePortrait from '../assets/sprites/mage.png';
+import clericPortrait from '../assets/sprites/cleric.png';
 
 const MODE_LABEL: Record<CampaignStatus, string> = {
   fighting: 'Em combate',
@@ -221,23 +226,29 @@ export class SidePanel {
       this.goldEl,
       campaignBox,
       turnBox,
-      section('Heróis', this.heroesEl),
+      actions,
       this.retreatButton,
-    );
-
-    const rightRail = el('div', 'battle-rail battle-rail--right');
-    rightRail.append(
+      this.attributesButton,
+      this.abilityBox,
       this.phaseEl,
       this.telegraphBox,
       this.bannerEl,
       this.statusEl,
-      this.attributesButton,
-      this.abilityBox,
-      (() => { const monstersSection = section('Monstros', this.monstersEl, 'monsters-section'); monstersSection.append(actions); return monstersSection; })(),
       section('Registro de combate', this.logEl, 'log-section'),
     );
 
-    root.replaceChildren(leftRail, rightRail, this.attributesModal, this.specialConfirmModal);
+    const heroRail = el('div', 'battle-hero-rail');
+    heroRail.append(this.heroesEl);
+
+    // A lista de monstros permanece montada para preservar os dados e atualizações,
+    // mas o combate é acompanhado diretamente no tabuleiro nesta composição.
+    const rightRail = el('div', 'battle-rail battle-rail--right');
+    rightRail.append(
+      this.monstersEl,
+      this.devPanel,
+    );
+
+    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.specialConfirmModal);
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
@@ -751,6 +762,20 @@ export class SidePanel {
     const badgeClass = isHero ? 'badge' : rank === 'normal' ? 'badge badge--monster' : `badge badge--monster badge--${rank}`;
     const badge = el('span', badgeClass, def.symbol);
     badge.style.background = cssColor(def.color);
+    const heroPortraits: Record<string, string> = {
+      warrior: warriorPortrait,
+      assassin: assassinPortrait,
+      archer: archerPortrait,
+      mage: magePortrait,
+      cleric: clericPortrait,
+    };
+    let portrait: HTMLImageElement | null = null;
+    if (isHero) {
+      portrait = document.createElement('img');
+      portrait.className = 'battle-hero-portrait';
+      portrait.alt = def.name;
+      portrait.src = heroPortraits[def.id] ?? '';
+    }
 
     const name = el('span', 'unit-name', def.name);
     if (rank !== 'normal') name.append(el('span', `unit-rank unit-rank--${rank}`, RANK_LABEL[rank]));
@@ -774,7 +799,7 @@ export class SidePanel {
     if (isHero) info.append(top, bar, el('div', 'unit-stats', this.statsText(unit, alive)));
     else info.append(top, el('div', 'unit-stats', this.statsText(unit, alive)));
 
-    card.append(badge, info);
+    card.append(portrait ?? badge, info);
     return card;
   }
 
