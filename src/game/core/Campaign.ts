@@ -566,6 +566,20 @@ export class Campaign {
       const tierStart = Math.floor((this.floorNumber - 1) / 10) * 10 + 1;
       const classIds = new Set(this.activeParty.map((hero) => hero.definition.id));
       const tierItems = Object.values(ITEM_DEFINITIONS).filter((item) => item.minLevel === tierStart);
+      // Cada faixa libera somente duas categorias de equipamento para drops.
+      // A faixa 1 já inclui arma; nas faixas seguintes a combinação varia.
+      const tierDropSlots: Record<number, readonly string[]> = {
+        1: ['weapon', 'boots'],
+        11: ['helmet', 'off-hand'],
+        21: ['weapon', 'chest'],
+        31: ['boots', 'helmet'],
+        41: ['weapon', 'off-hand'],
+        51: ['chest', 'helmet'],
+        61: ['boots', 'weapon'],
+        71: ['helmet', 'off-hand'],
+        81: ['chest', 'weapon'],
+      };
+      const eligibleSlots = tierDropSlots[tierStart] ?? tierDropSlots[81];
       const addRandomDrop = (rarity: 'common' | 'rare' | 'epic' | 'legendary'): void => {
         // A última faixa regular disponível continua valendo nos andares 91–99.
         const eligibleTier = tierItems.some((item) => item.rarity === rarity)
@@ -574,6 +588,7 @@ export class Campaign {
         const pool = Object.values(ITEM_DEFINITIONS).filter((item) =>
           item.minLevel === eligibleTier &&
           item.rarity === rarity &&
+          (rarity === 'legendary' || eligibleSlots.includes(item.slot)) &&
           (!item.allowedClasses || item.allowedClasses.some((classId) => classIds.has(classId))),
         );
         if (pool.length === 0) return;
