@@ -115,7 +115,7 @@ export class SidePanel {
     }
 
     if (event.code !== 'Space') return;
-    if (this.useButton.hidden || this.useButton.disabled || this.abilityBox.hidden) return;
+    if (this.useButton.hidden || this.useButton.disabled || !this.useButton.isConnected) return;
     event.preventDefault();
     this.useButton.click();
   };
@@ -716,7 +716,8 @@ export class SidePanel {
     const used = selected.abilityUsed;
     const targeting = this.state.targeting;
 
-    this.abilityBox.hidden = false;
+    // A habilidade fica acessível pelo botão sobre o retrato; a caixa textual não ocupa mais o painel.
+    this.abilityBox.hidden = true;
     this.abilityNameEl.textContent = ability.name;
     this.abilityStatusEl.textContent = used ? 'Já utilizada' : 'Disponível';
     this.abilityStatusEl.className = `ability-status ability-status--${used ? 'used' : 'ready'}`;
@@ -822,7 +823,18 @@ export class SidePanel {
     if (isHero) info.append(top, bar, el('div', 'unit-stats', this.statsText(unit, alive)));
     else info.append(top, el('div', 'unit-stats', this.statsText(unit, alive)));
 
-    card.append(portrait ?? badge, info);
+    if (isHero && unit.uid === this.state.selectedUid && this.state.phase === 'player' && unit.hp > 0 && def.ability) {
+      const portraitWrap = el('div', 'hero-portrait-wrap');
+      portraitWrap.append(portrait ?? badge, this.useButton);
+      this.useButton.classList.add('hero-special-button');
+      this.useButton.title = `${def.ability.name}: ${def.ability.description}`;
+      this.useButton.setAttribute('aria-label', `Usar habilidade especial: ${def.ability.name}`);
+      this.useButton.addEventListener('pointerdown', (event) => event.stopPropagation());
+      this.useButton.addEventListener('click', (event) => event.stopPropagation());
+      card.append(portraitWrap, info);
+    } else {
+      card.append(portrait ?? badge, info);
+    }
     return card;
   }
 
