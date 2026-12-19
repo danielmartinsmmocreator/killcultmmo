@@ -1625,15 +1625,21 @@ button {
   z-index: 12;
   display: grid !important;
   place-items: center;
-  width: clamp(30px, 3vw, 42px);
-  height: clamp(30px, 3vw, 42px);
-  min-width: 30px;
-  padding: 2px !important;
+  width: clamp(38px, 3.4vw, 46px);
+  height: clamp(38px, 3.4vw, 46px);
+  min-width: 38px;
+  padding: 3px !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
   border: 2px solid #e3bd78 !important;
   border-radius: 50% !important;
   background: radial-gradient(circle at 35% 25%,#9d7944,#4b3019 62%,#1a1009) !important;
   color: #fff0c9 !important;
-  font: 700 clamp(7px,.58vw,9px)/1 'Press Start 2P',monospace !important;
+  font: 700 6px/1.15 'Press Start 2P',monospace !important;
+  letter-spacing: -0.6px;
   text-align: center;
   text-shadow: 1px 2px #160b05;
   box-shadow: inset 0 0 0 2px #24170c, 0 0 0 2px #0b0805, 0 2px 8px #000d, 0 0 10px #d8a75a66;
@@ -1641,9 +1647,7 @@ button {
   touch-action: manipulation;
 }
 .battle-hero-rail .hero-special-button::before {
-  content: '✦';
-  font-size: 15px;
-  line-height: 1;
+  content: none;
 }
 .battle-hero-rail .hero-special-button:disabled {
   filter: grayscale(1);

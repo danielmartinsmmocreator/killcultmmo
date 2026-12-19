@@ -827,6 +827,7 @@ export class SidePanel {
       const portraitWrap = el('div', 'hero-portrait-wrap');
       portraitWrap.append(portrait ?? badge, this.useButton);
       this.useButton.classList.add('hero-special-button');
+      this.useButton.textContent = 'HAB.';
       this.useButton.title = `${def.ability.name}: ${def.ability.description}`;
       this.useButton.setAttribute('aria-label', `Usar habilidade especial: ${def.ability.name}`);
       this.useButton.addEventListener('pointerdown', (event) => event.stopPropagation());
