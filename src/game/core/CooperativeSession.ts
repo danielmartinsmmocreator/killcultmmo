@@ -72,6 +72,10 @@ export class CooperativeSessionClient {
   private disposed = false;
   private refreshInFlight: Promise<CooperativeSessionState | null> | null = null;
   private submitInFlight: Promise<SubmitResult> | null = null;
+  /** Ordena os snapshots transitórios: broadcasts antigos não podem restaurar efeitos já superados. */
+  private broadcastRevision = 0;
+  private lastReceivedBroadcastRevision = 0;
+  private lastReceivedBroadcastStateVersion = -1;
   private current: CooperativeSessionState | null = null;
 
   readonly sessionId: string;
@@ -130,12 +134,34 @@ export class CooperativeSessionClient {
           filter: 'session_id=eq.' + this.sessionId,
         }, () => { void this.refresh(); })
         .on('broadcast', { event: 'battle_state' }, ({ payload }) => {
-          if (!this.isLeader && payload && typeof payload === 'object') {
-            const snapshot = (payload as { snapshot?: unknown }).snapshot;
-            if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) {
-              this.onBattleState(snapshot as Record<string, unknown>);
-            }
-          }
+          if (this.isLeader || !payload || typeof payload !== 'object') return;
+          const message = payload as {
+            snapshot?: unknown;
+            revision?: unknown;
+            state_version?: unknown;
+          };
+          if (
+            !Number.isInteger(message.revision) ||
+            !Number.isInteger(message.state_version) ||
+            !message.snapshot ||
+            typeof message.snapshot !== 'object' ||
+            Array.isArray(message.snapshot)
+          ) return;
+
+          const revision = Number(message.revision);
+          const stateVersion = Number(message.state_version);
+          // A sessão no banco é autoritativa. Ignora qualquer broadcast de uma versão
+          // anterior que tenha chegado atrasado depois de uma confirmação mais recente.
+          if (stateVersion < (this.current?.state_version ?? -1)) return;
+          if (stateVersion < this.lastReceivedBroadcastStateVersion) return;
+          if (
+            stateVersion === this.lastReceivedBroadcastStateVersion &&
+            revision <= this.lastReceivedBroadcastRevision
+          ) return;
+
+          this.lastReceivedBroadcastStateVersion = stateVersion;
+          this.lastReceivedBroadcastRevision = revision;
+          this.onBattleState(message.snapshot as Record<string, unknown>);
         })
         .subscribe();
     }
@@ -169,7 +195,11 @@ export class CooperativeSessionClient {
     const result = await this.channel.send({
       type: 'broadcast',
       event: 'battle_state',
-      payload: { snapshot },
+      payload: {
+        snapshot,
+        revision: ++this.broadcastRevision,
+        state_version: this.current?.state_version ?? 0,
+      },
     });
     if (result !== 'ok') this.onError('Não foi possível transmitir uma atualização visual da batalha.');
   }
