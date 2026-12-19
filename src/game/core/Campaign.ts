@@ -9,6 +9,7 @@ import { GameState } from './GameState';
 import type { ProgressionPersistenceEvent } from './GameState';
 import { PlayerInventory } from './progression';
 import { ITEM_DEFINITIONS } from '../data/items';
+import { createExpeditionGenerationSeed, generateProceduralFloors, PROCEDURAL_GENERATION_VERSION } from './proceduralGeneration';
 
 
 
@@ -37,7 +38,10 @@ export const COOPERATIVE_MONSTER_SCALING = Object.freeze({ hp: 10, damage: 3 });
 export class Campaign {
   /** O combate do andar atual (o mesmo objeto durante toda a campanha). */
   readonly battle: GameState;
-  private readonly floors: readonly FloorConfig[];
+  private readonly baseFloors: readonly FloorConfig[];
+  private floors: readonly FloorConfig[];
+  private readonly proceduralGenerationEnabled: boolean;
+  private generationSeed: string | null = null;
   private floorIndex = 0;
   private cooperativeMode: boolean;
   private partyUnits: Unit[];
@@ -65,6 +69,7 @@ export class Campaign {
     floors: readonly FloorConfig[] = CAMPAIGN_FLOORS,
     onProgressionEvent?: (event: ProgressionPersistenceEvent) => void,
     cooperativeMode = false,
+    generationSeed?: string,
   ) {
     const problems = floors.flatMap((config) => validateFloor(config));
     if (floors.length === 0) problems.push('A campanha precisa de pelo menos um andar.');
@@ -77,7 +82,10 @@ export class Campaign {
       throw new Error(`Campanha inválida:\n${problems.join('\n')}`);
     }
 
-    this.floors = floors;
+    this.baseFloors = floors;
+    this.proceduralGenerationEnabled = floors === CAMPAIGN_FLOORS || typeof generationSeed === 'string';
+    this.generationSeed = generationSeed ?? (this.proceduralGenerationEnabled ? createExpeditionGenerationSeed() : null);
+    this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.cooperativeMode = cooperativeMode;
     this.partyUnits = createParty();
     this.retainedItemIds = new Set(this.inventory.instanceIds);
@@ -186,6 +194,8 @@ export class Campaign {
     }
 
     this.cooperativeMode = true;
+    this.generationSeed = this.proceduralGenerationEnabled ? createExpeditionGenerationSeed() : null;
+    this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.partyUnits = nextParty;
     this.activePartyUids = nextParty.map((hero) => hero.uid);
     this.floorIndex = 0;
@@ -207,6 +217,8 @@ export class Campaign {
   exportSnapshot(): Record<string, unknown> {
     return {
       version: 1,
+      generationSeed: this.generationSeed,
+      generationVersion: this.generationSeed ? PROCEDURAL_GENERATION_VERSION : null,
       cooperativeMode: this.cooperativeMode,
       floorIndex: this.floorIndex,
       activePartyUids: [...this.activePartyUids],
@@ -227,6 +239,7 @@ export class Campaign {
     if (!snapshot || typeof snapshot !== 'object') return false;
     const saved = snapshot as Record<string, unknown>;
     if (saved.version !== 1 || !Number.isInteger(saved.floorIndex)) return false;
+    if (typeof saved.generationSeed === 'string' && saved.generationVersion !== PROCEDURAL_GENERATION_VERSION) return false;
     const floorIndex = Number(saved.floorIndex);
     if (floorIndex < 0 || floorIndex >= this.floors.length) return false;
     if (!Array.isArray(saved.activePartyUids) || saved.activePartyUids.length < 1 || saved.activePartyUids.length > 3) return false;
@@ -234,6 +247,8 @@ export class Campaign {
     if (saved.activePartyUids.some((uid) => typeof uid !== 'string' || !validHeroUids.has(uid))) return false;
     if (!this.inventory.restoreSnapshot(saved.inventory)) return false;
 
+    this.generationSeed = typeof saved.generationSeed === 'string' ? saved.generationSeed : null;
+    this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.cooperativeMode = saved.cooperativeMode === true;
     this.floorIndex = floorIndex;
     this.activePartyUids = [...saved.activePartyUids] as string[];
@@ -601,6 +616,8 @@ export class Campaign {
     // Reiniciar sem extrair equivale a abandonar a incursão: drops recentes são perdidos.
     this.loseExpeditionItems();
     this.floorIndex = 0;
+    this.generationSeed = this.proceduralGenerationEnabled ? createExpeditionGenerationSeed() : null;
+    this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.lastExpeditionResult = null;
     this.lastExtractionRewards = null;
     this.rewardedMonsterUids.clear();
