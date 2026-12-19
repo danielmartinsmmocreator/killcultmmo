@@ -1,5 +1,7 @@
 import type { FloorConfig } from '../data/encounters';
-import type { UnitDefinition } from '../types';
+import type { Position, UnitDefinition } from '../types';
+import { SPAWN_SLOTS } from '../data/encounters';
+import { footprintCells, footprintFits, positionKey, sizeOf } from './board';
 
 /**
  * Geração procedural determinística. Cada andar comum usa somente monstros da própria faixa
@@ -112,6 +114,26 @@ export function generateProceduralFloors(
       monsters[0] = shuffled[floor.monsters.length];
     }
 
-    return { ...floor, monsters };
+    // Sorteia posições em toda a área válida de surgimento, respeitando obstáculos e criaturas 2x2.
+    // A posição é gravada no FloorConfig para continuar igual ao restaurar a mesma expedição.
+    const availableSpawns = shuffle(SPAWN_SLOTS, random);
+    const occupied = new Set(floor.obstacles.map(positionKey));
+    const monsterSpawns: Position[] = [];
+
+    for (const monster of monsters) {
+      const size = sizeOf(monster);
+      const position = availableSpawns.find((candidate) =>
+        footprintFits(candidate, size) &&
+        footprintCells(candidate, size).every((cell) => !occupied.has(positionKey(cell))),
+      );
+      if (!position) break;
+      monsterSpawns.push({ col: position.col, row: position.row });
+      for (const cell of footprintCells(position, size)) occupied.add(positionKey(cell));
+    }
+
+    // Se não houver casas suficientes, mantém o posicionamento tradicional para evitar encontro inválido.
+    return monsterSpawns.length === monsters.length
+      ? { ...floor, monsters, monsterSpawns }
+      : { ...floor, monsters };
   });
 }

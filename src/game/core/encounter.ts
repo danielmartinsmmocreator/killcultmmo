@@ -75,7 +75,10 @@ export function buildEncounter(
   // está livre (para monstros 1×1 isso é simplesmente a próxima casa da lista).
   const monsters = config.monsters.map((definition, index) => {
     const size = sizeOf(definition);
-    const slot = SPAWN_SLOTS.find((candidate) => {
+    const preferred = config.monsterSpawns?.[index];
+    const preferredIsFree = preferred && footprintFits(preferred, size) &&
+      footprintCells(preferred, size).every((cell) => !taken.has(positionKey(cell)));
+    const slot = preferredIsFree ? preferred : SPAWN_SLOTS.find((candidate) => {
       if (!footprintFits(candidate, size)) return false;
       return footprintCells(candidate, size).every((cell) => !taken.has(positionKey(cell)));
     });

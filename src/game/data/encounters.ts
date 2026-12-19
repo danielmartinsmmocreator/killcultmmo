@@ -28,6 +28,8 @@ export interface FloorConfig {
   readonly name: string;
   readonly monsters: readonly UnitDefinition[];
   readonly obstacles: readonly Position[];
+  /** Posições procedurais dos monstros; ausente nos encontros fixos. */
+  readonly monsterSpawns?: readonly Position[];
 }
 
 export const ENCOUNTER_LABELS: Record<EncounterType, string> = {
