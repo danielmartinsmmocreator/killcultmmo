@@ -170,7 +170,7 @@ function showPreparation(resetCampaign = false): void {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) window.alert('Não foi possível sair: ' + error.message);
-  }, Math.floor(playerHighestBossFloor / 20), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions);
+  }, Math.floor(playerHighestBossFloor / 10), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions);
 }
 
 const PROGRESSION_QUEUE_PREFIX = 'killcult:pending-progression:';

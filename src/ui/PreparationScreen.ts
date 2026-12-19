@@ -361,7 +361,7 @@ export class PreparationScreen {
       previousRange.disabled = !unlocked || selectedSkipRange <= 2;
       nextRange.disabled = !unlocked || selectedSkipRange >= this.maxUnlockedSkipRange;
       skipConfirm.disabled = !unlocked || !this.onSkipRange;
-      skipConfirm.title = unlocked ? 'Pular para a faixa selecionada' : 'Derrote o chefe da faixa 4 para desbloquear saltos';
+      skipConfirm.title = unlocked ? 'Pular para a faixa selecionada' : 'Derrote o chefe de uma faixa para liberar o salto até a faixa anterior';
     };
     previousRange.addEventListener('click', () => { selectedSkipRange = Math.max(2, selectedSkipRange - 1); updateSkipControls(); });
     nextRange.addEventListener('click', () => { selectedSkipRange = Math.min(this.maxUnlockedSkipRange, selectedSkipRange + 1); updateSkipControls(); });
