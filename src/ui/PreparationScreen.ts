@@ -615,9 +615,9 @@ export class PreparationScreen {
       const iconFrame = document.createElement('span');
       iconFrame.style.cssText = 'width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
       const iconIndex = def.slot === 'weapon' ? weaponSpriteIndex(def.name) : -1;
-      if (iconIndex >= 0 && weaponAtlasUrls.length > Math.floor(iconIndex / 3)) {
+      if (iconIndex >= 0 && WEAPON_ATLASES.length > Math.floor(iconIndex / 3)) {
         const sprite = document.createElement('span');
-        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + weaponAtlasUrls[Math.floor(iconIndex / 3)] + '");background-repeat:no-repeat;background-size:192px 64px;background-position:' + (-(iconIndex % 3) * 64) + 'px 0;image-rendering:pixelated;';
+        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + WEAPON_ATLASES[Math.floor(iconIndex / 3)] + '");background-repeat:no-repeat;background-size:192px 64px;background-position:' + (-(iconIndex % 3) * 64) + 'px 0;image-rendering:pixelated;';
         iconFrame.append(sprite);
       } else {
         const glyph = document.createElement('span');
