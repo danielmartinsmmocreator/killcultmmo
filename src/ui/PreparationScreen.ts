@@ -11,6 +11,31 @@ import mageSprite from '../assets/sprites/mage.png';
 import clericSprite from '../assets/sprites/cleric.png';
 const PORTRAITS = import.meta.glob('../assets/portraits/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PLAYER_ICONS = import.meta.glob('../assets/icons/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const WEAPON_ATLASES = Object.entries(import.meta.glob('../assets/sprites/weapons/weapon-atlas-*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([, url]) => url);
+
+function weaponSpriteIndex(name: string): number {
+  const value = name.toLocaleLowerCase('pt-BR');
+  if (value.includes('espada')) return 0;
+  if (value.includes('machado')) return 1;
+  if (value.includes('adaga') || value.includes('punhal')) return 2;
+  if (value.includes('varinha')) return 3;
+  if (value.includes('cajado')) return 4;
+  if (value.includes('luva')) return 5;
+  if (value.includes('turíbulo') || value.includes('turibulo')) return 6;
+  if (value.includes('arco')) return 7;
+  return -1;
+}
+
+function itemSlotGlyph(slot: EquipmentSlot): string {
+  const glyphs: Record<EquipmentSlot, string> = {
+    chest: '🛡️', boots: '🥾', helmet: '⛑️', amulet: '📿',
+    weapon: '⚔️', 'off-hand': '📘', ring: '💍',
+  };
+  return glyphs[slot];
+}
+
 const CLASS_PORTRAITS: Record<string, string> = Object.fromEntries(Object.entries(PORTRAITS).map(([path, url]) => [path.split('/').pop()?.replace(/^portrait-/, '').replace(/\.[^.]+$/, ''), url]));
 
 const HERO_SPRITES: Record<string, string> = {
@@ -575,39 +600,126 @@ export class PreparationScreen {
         if (this.inventorySort === 'rarity-asc') return rarityA - rarityB || floorB - floorA;
         return this.inventorySort === 'floor-asc' ? floorA - floorB : floorB - floorA;
       });
+    items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;';
     for (const item of filteredItems) {
       const def = ITEM_DEFINITIONS[item.definitionId];
       if (!def) continue;
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:6px;align-items:stretch;';
-      const button = document.createElement('button');
-      button.type = 'button';
-      const bonus = Object.entries(def.bonuses).map(([key, amount]) => `${key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa'} +${amount}`).join(' · ');
-      const special = def.defensePercent ? `Defesa +${def.defensePercent}%` : def.lifestealPercent ? `Vampirismo ${def.lifestealPercent}%` : '';
-      const origin = item.obtainedAtFloor === undefined ? 'Origem antiga/desconhecida' : `Obtido no andar ${item.obtainedAtFloor}`;
       const rarity = def.rarity ?? 'common';
       const rarityLabels: Record<string, string> = { common: 'COMUM', rare: 'RARO', epic: 'ÉPICO', legendary: 'LENDÁRIO', mythic: 'MÍTICO' };
-      button.textContent = `[${rarityLabels[rarity] ?? 'COMUM'}] ${def.name} · ${SLOTS.find((s) => s.id === def.slot)?.label ?? def.slot} · ${[bonus, special, origin].filter(Boolean).join(' · ') || 'Sem bônus'}`;
-      const rarityStyles: Record<string, string> = { rare: 'border-color:#c084fc;color:#e9d5ff;', epic: 'border-color:#f59e0b;color:#fde68a;', legendary: 'border-color:#f97316;color:#fed7aa;', mythic: 'border-color:#22d3ee;color:#a5f3fc;' };
-      button.style.cssText = STYLE.button + `text-align:left;font-size:.8rem;flex:1;${rarityStyles[rarity] ?? ''}`;
-      button.disabled = this.selectedHero.hp <= 0 || (this.selectedHero.progression?.level ?? 1) < (def.minLevel ?? 1) || (!!def.allowedClasses && !def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior' | 'assassin' | 'mage' | 'cleric' | 'archer'));
-      button.addEventListener('click', () => {
-        if (this.campaign.inventory.equip(this.selectedHero, item.instanceId, ITEM_DEFINITIONS)) { this.render(); void this.persistEquipmentChange(); }
-        else { this.message = 'Não foi possível equipar esse item.'; this.render(); }
+      const rarityColors: Record<string, string> = { common: '#94a3b8', rare: '#c084fc', epic: '#fbbf24', legendary: '#fb923c', mythic: '#22d3ee' };
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.title = def.name + ' · Clique para ver detalhes';
+      card.setAttribute('aria-label', def.name + ' · ' + (rarityLabels[rarity] ?? 'COMUM') + ' · Ver detalhes');
+      card.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid ' + rarityColors[rarity] + ';border-radius:9px;background:linear-gradient(160deg,#263449,#111827);color:#f8fafc;cursor:pointer;text-align:center;';
+      const iconFrame = document.createElement('span');
+      iconFrame.style.cssText = 'width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
+      const iconIndex = def.slot === 'weapon' ? weaponSpriteIndex(def.name) : -1;
+      if (iconIndex >= 0 && weaponAtlasUrls.length > Math.floor(iconIndex / 3)) {
+        const sprite = document.createElement('span');
+        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + weaponAtlasUrls[Math.floor(iconIndex / 3)] + '");background-repeat:no-repeat;background-size:192px 64px;background-position:' + (-(iconIndex % 3) * 64) + 'px 0;image-rendering:pixelated;';
+        iconFrame.append(sprite);
+      } else {
+        const glyph = document.createElement('span');
+        glyph.textContent = itemSlotGlyph(def.slot);
+        glyph.style.cssText = 'font-size:38px;line-height:1;filter:drop-shadow(0 2px 2px #000);';
+        iconFrame.append(glyph);
+      }
+      const name = document.createElement('span');
+      name.textContent = def.name;
+      name.style.cssText = 'font-size:.72rem;line-height:1.2;font-weight:800;overflow-wrap:anywhere;min-height:2.4em;';
+      const rarityTag = document.createElement('span');
+      rarityTag.textContent = rarityLabels[rarity] ?? 'COMUM';
+      rarityTag.style.cssText = 'font-size:.58rem;font-weight:900;letter-spacing:.04em;color:' + rarityColors[rarity] + ';';
+      card.append(iconFrame, name, rarityTag);
+      card.addEventListener('click', () => {
+        const detailModal = document.createElement('div');
+        detailModal.className = 'prep-modal';
+        detailModal.style.cssText = 'position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.84);backdrop-filter:blur(4px);';
+        const detailCard = document.createElement('section');
+        detailCard.style.cssText = 'width:min(420px,100%);max-height:88dvh;overflow:auto;padding:18px;border:1px solid ' + rarityColors[rarity] + ';border-radius:12px;background:linear-gradient(160deg,#1e293b,#0b1220);color:#f8fafc;box-shadow:0 20px 70px #000b;';
+        const detailHeader = document.createElement('div');
+        detailHeader.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:14px;';
+        const largeIcon = iconFrame.cloneNode(true) as HTMLElement;
+        largeIcon.style.cssText += 'width:76px;height:76px;flex:0 0 76px;';
+        const heading = document.createElement('div');
+        const detailName = document.createElement('h3');
+        detailName.textContent = def.name;
+        detailName.style.cssText = 'margin:0 0 5px;font-size:1.05rem;color:#fff;';
+        const detailRarity = document.createElement('strong');
+        detailRarity.textContent = rarityLabels[rarity] ?? 'COMUM';
+        detailRarity.style.cssText = 'font-size:.72rem;color:' + rarityColors[rarity] + ';letter-spacing:.06em;';
+        heading.append(detailName, detailRarity);
+        detailHeader.append(largeIcon, heading);
+        const detailStats = document.createElement('div');
+        detailStats.style.cssText = 'display:grid;gap:8px;margin:12px 0 16px;';
+        const addDetail = (label: string, value: string) => {
+          const line = document.createElement('div');
+          line.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #334155;border-radius:7px;background:#0f172a;';
+          const leftLabel = document.createElement('span');
+          leftLabel.textContent = label;
+          leftLabel.style.cssText = 'color:#94a3b8;font-size:.82rem;';
+          const rightValue = document.createElement('strong');
+          rightValue.textContent = value;
+          rightValue.style.cssText = 'font-size:.82rem;text-align:right;';
+          line.append(leftLabel, rightValue);
+          detailStats.append(line);
+        };
+        addDetail('Tipo', SLOTS.find((slot) => slot.id === def.slot)?.label ?? def.slot);
+        addDetail('Classe', def.allowedClasses?.map((id) => ({ warrior: 'Guerreiro', assassin: 'Assassino', mage: 'Mago', cleric: 'Clérigo', archer: 'Arqueiro' }[id])).join(', ') ?? 'Todas');
+        addDetail('Nível mínimo', String(def.minLevel ?? 1));
+        for (const [key, amount] of Object.entries(def.bonuses)) {
+          addDetail(key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa', '+' + amount);
+        }
+        if (def.defensePercent) addDetail('Defesa especial', '+' + def.defensePercent + '%');
+        if (def.lifestealPercent) addDetail('Vampirismo', def.lifestealPercent + '%');
+        addDetail('Obtenção', item.obtainedAtFloor === undefined ? 'Origem desconhecida' : 'Andar ' + item.obtainedAtFloor);
+        addDetail('Venda', def.sellPrice.toLocaleString('pt-BR') + ' ouro');
+        const actionRow = document.createElement('div');
+        actionRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;';
+        const canEquip = this.selectedHero.hp > 0
+          && (this.selectedHero.progression?.level ?? 1) >= (def.minLevel ?? 1)
+          && (!def.allowedClasses || def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer'));
+        const equip = document.createElement('button');
+        equip.type = 'button';
+        equip.textContent = 'Equipar';
+        equip.disabled = !canEquip;
+        equip.style.cssText = STYLE.button + 'flex:1;background:#365314;border-color:#65a30d;opacity:' + (canEquip ? '1' : '.45') + ';';
+        equip.addEventListener('click', () => {
+          if (this.campaign.inventory.equip(this.selectedHero, item.instanceId, ITEM_DEFINITIONS)) {
+            detailModal.remove();
+            this.render();
+            void this.persistEquipmentChange();
+          } else {
+            this.message = 'Não foi possível equipar esse item.';
+            detailModal.remove();
+            this.render();
+          }
+        });
+        const sell = document.createElement('button');
+        sell.type = 'button';
+        sell.textContent = 'Vender';
+        sell.style.cssText = STYLE.button + 'flex:1;background:#7f1d1d;border-color:#b91c1c;';
+        sell.addEventListener('click', async () => {
+          sell.disabled = true;
+          sell.textContent = 'Vendendo...';
+          const value = this.onSellItem ? await this.onSellItem(item.instanceId) : 0;
+          this.message = value > 0 ? def.name + ' vendido por ' + value.toLocaleString('pt-BR') + ' ouro.' : 'Não foi possível vender esse item. Verifique a conexão e tente novamente.';
+          detailModal.remove();
+          this.render();
+        });
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Fechar';
+        close.style.cssText = STYLE.button + 'width:100%;';
+        close.addEventListener('click', () => detailModal.remove());
+        actionRow.append(equip, sell);
+        detailCard.append(detailHeader, detailStats, actionRow, close);
+        detailModal.append(detailCard);
+        detailModal.addEventListener('click', (event) => { if (event.target === detailModal) detailModal.remove(); });
+        document.body.append(detailModal);
       });
-      const sell = document.createElement('button');
-      sell.type = 'button';
-      sell.textContent = `Vender drop · ${def.sellPrice} ouro`;
-      sell.style.cssText = STYLE.button + 'font-size:.75rem;white-space:nowrap;background:#7f1d1d;';
-      sell.addEventListener('click', async () => {
-        sell.disabled = true;
-        sell.textContent = 'Vendendo...';
-        const value = this.onSellItem ? await this.onSellItem(item.instanceId) : 0;
-        this.message = value > 0 ? `${def.name} vendido por ${value} ouro.` : 'Não foi possível vender esse item. Verifique a conexão e tente novamente.';
-        this.render();
-      });
-      row.append(button, sell);
-      items.append(row);
+      items.append(card);
     }
     equipmentCard.append(equipmentTitle, slots, inventoryTitle, filterGrid, items);
     if (filteredItems.length === 0) {
