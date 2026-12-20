@@ -201,7 +201,7 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const [path, url] of Object.entries(optionalRegionBackgrounds)) {
       const filename = path.split('/').pop()?.replace(/\.(png|jpe?g|jfif)$/i, '').toLowerCase();
-      if (filename === 'faixa-1' || filename === 'faixa-2' || filename === 'faixa-3' || filename === 'faixa-4' || filename === 'faixa-5' || filename === 'faixa-6' || filename === 'faixa-7') {
+      if (/^faixa-[1-9]$/.test(filename ?? '')) {
         this.load.image(`background-${filename}`, url);
       }
     }
@@ -338,19 +338,19 @@ export class BattleScene extends Phaser.Scene {
       this.boardBackground = null;
     }
 
-    // O fundo é aplicado ao contêiner HTML do jogo, não ao canvas quadrado.
-    // Assim também cobre as laterais externas do tabuleiro marcadas no print.
-    const parent = this.game.canvas.parentElement as HTMLElement | null;
-    if (!parent) return;
-    const entry = filename
-      ? Object.entries(optionalRegionBackgrounds).find(([path]) =>
-          path.split('/').pop()?.replace(/\.(png|jpe?g|jfif)$/i, '').toLowerCase() === filename,
-        )
-      : undefined;
-    parent.style.backgroundImage = entry ? `url("${entry[1]}")` : 'none';
-    parent.style.backgroundPosition = 'center';
-    parent.style.backgroundRepeat = 'no-repeat';
-    parent.style.backgroundSize = 'cover';
+    // A arte regional fica dentro do tabuleiro, atrás das casas e da moldura.
+    // Os arquivos JFIF são opacos; as placas das casas também são desenhadas com alpha 1.
+    const textureKey = filename ? `background-${filename}` : null;
+    if (textureKey && this.textures.exists(textureKey)) {
+      this.boardBackground = this.add.image(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        textureKey,
+      )
+        .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+        .setDepth(-2)
+        .setAlpha(1);
+    }
   }
 
   private refreshBoardPalette(): void {
