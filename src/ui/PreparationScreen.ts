@@ -11,20 +11,27 @@ import mageSprite from '../assets/sprites/mage.png';
 import clericSprite from '../assets/sprites/cleric.png';
 const PORTRAITS = import.meta.glob('../assets/portraits/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PLAYER_ICONS = import.meta.glob('../assets/icons/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const WEAPON_ATLASES = Object.entries(import.meta.glob('../assets/sprites/weapons/weapon-atlas-*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([, url]) => url);
+import itemAtlasUrl from '../assets/sprites/items/item-atlas-faixa-1.png';
 
-function weaponSpriteIndex(name: string): number {
+function itemSpriteIndex(name: string, slot: EquipmentSlot): number {
   const value = name.toLocaleLowerCase('pt-BR');
+  if (slot === 'chest') return 13;
+  if (slot === 'boots') return 14;
+  if (slot === 'helmet') return 15;
+  if (slot === 'amulet') return 12;
+  if (value.includes('segunda adaga') || value.includes('punhal')) return 3;
   if (value.includes('espada')) return 0;
   if (value.includes('machado')) return 1;
-  if (value.includes('adaga') || value.includes('punhal')) return 2;
-  if (value.includes('varinha')) return 3;
-  if (value.includes('cajado')) return 4;
-  if (value.includes('luva')) return 5;
-  if (value.includes('turíbulo') || value.includes('turibulo')) return 6;
-  if (value.includes('arco')) return 7;
+  if (value.includes('adaga')) return 2;
+  if (value.includes('varinha')) return 4;
+  if (value.includes('cajado')) return 5;
+  if (value.includes('luva')) return 6;
+  if (value.includes('turíbulo') || value.includes('turibulo')) return 7;
+  if (value.includes('arco curto')) return 8;
+  if (value.includes('arco')) return 9;
+  if (value.includes('escudo')) return 10;
+  if (value.includes('grimório') || value.includes('grimorio')) return 11;
+  if (value.includes('relicário') || value.includes('relicario')) return 12;
   return -1;
 }
 
@@ -614,10 +621,12 @@ export class PreparationScreen {
       card.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid ' + rarityColors[rarity] + ';border-radius:9px;background:linear-gradient(160deg,#263449,#111827);color:#f8fafc;cursor:pointer;text-align:center;';
       const iconFrame = document.createElement('span');
       iconFrame.style.cssText = 'width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
-      const iconIndex = def.slot === 'weapon' ? weaponSpriteIndex(def.name) : -1;
-      if (iconIndex >= 0 && WEAPON_ATLASES.length > Math.floor(iconIndex / 3)) {
+      const iconIndex = itemSpriteIndex(def.name, def.slot);
+      if (iconIndex >= 0) {
         const sprite = document.createElement('span');
-        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + WEAPON_ATLASES[Math.floor(iconIndex / 3)] + '");background-repeat:no-repeat;background-size:192px 64px;background-position:' + (-(iconIndex % 3) * 64) + 'px 0;image-rendering:pixelated;';
+        const spriteX = (iconIndex % 4) * 64;
+        const spriteY = Math.floor(iconIndex / 4) * 64;
+        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + itemAtlasUrl + '");background-repeat:no-repeat;background-size:256px 256px;background-position:' + (-spriteX) + 'px ' + (-spriteY) + 'px;image-rendering:pixelated;';
         iconFrame.append(sprite);
       } else {
         const glyph = document.createElement('span');
