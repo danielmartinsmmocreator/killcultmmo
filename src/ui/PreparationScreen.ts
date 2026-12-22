@@ -690,7 +690,7 @@ export class PreparationScreen {
             comparisonLabel.textContent = label;
             comparisonLabel.style.cssText = 'color:#94a3b8;font-size:.82rem;';
             const comparisonValue = document.createElement('strong');
-            comparisonValue.textContent = '+' + amount + ' (' + (difference > 0 ? '+' : '') + difference + ')';
+            comparisonValue.textContent = (difference > 0 ? '↑ ' : '') + '+' + amount + ' (' + (difference > 0 ? '+' : '') + difference + ')';
             comparisonValue.style.cssText = 'font-size:.82rem;text-align:right;color:' + (difference > 0 ? '#4ade80' : difference < 0 ? '#f87171' : '#cbd5e1') + ';';
             comparison.append(comparisonLabel, comparisonValue);
             detailStats.append(comparison);
