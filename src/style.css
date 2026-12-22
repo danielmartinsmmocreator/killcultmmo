@@ -1795,3 +1795,32 @@ button {
   cursor: not-allowed;
 }
 
+/* Os controles especiais ficam fora da coluna esquerda: no retrato e no modal sobre o tabuleiro. */
+#app:has(.battle-hero-rail) .battle-hero-rail .hero-special-button,
+#app:has(.battle-hero-rail) #game-container .special-confirm-modal__dialog .btn-confirm,
+#app:has(.battle-hero-rail) #game-container .special-confirm-modal__dialog .btn-cancel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('./assets/backgrounds/button.png') !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  color: #ffe16b !important;
+  font-family: 'Press Start 2P', monospace !important;
+  text-shadow: 1px 1px 0 #190d19, -1px -1px 0 #190d19, 0 2px 2px #000 !important;
+  box-shadow: none !important;
+}
+#app:has(.battle-hero-rail) .battle-hero-rail .hero-special-button {
+  min-width: 34px;
+  min-height: 24px;
+  padding: 5px 7px !important;
+  font-size: 7px !important;
+}
+#app:has(.battle-hero-rail) #game-container .special-confirm-modal__dialog .btn-confirm,
+#app:has(.battle-hero-rail) #game-container .special-confirm-modal__dialog .btn-cancel {
+  min-height: 36px;
+  padding: 8px 12px !important;
+  font-size: clamp(7px, .62vw, 9px) !important;
+}
+
