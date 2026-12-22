@@ -680,25 +680,28 @@ export class PreparationScreen {
         addDetail('Venda', def.sellPrice.toLocaleString('pt-BR') + ' ouro');
         const actionRow = document.createElement('div');
         actionRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;';
-        const canEquip = this.selectedHero.hp > 0
-          && (this.selectedHero.progression?.level ?? 1) >= (def.minLevel ?? 1)
-          && (!def.allowedClasses || def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer'));
-        const equip = document.createElement('button');
-        equip.type = 'button';
-        equip.textContent = 'Equipar';
-        equip.disabled = !canEquip;
-        equip.style.cssText = STYLE.button + 'flex:1;background:#365314;border-color:#65a30d;opacity:' + (canEquip ? '1' : '.45') + ';';
-        equip.addEventListener('click', () => {
-          if (this.campaign.inventory.equip(this.selectedHero, item.instanceId, ITEM_DEFINITIONS)) {
-            detailModal.remove();
-            this.render();
-            void this.persistEquipmentChange();
-          } else {
-            this.message = 'Não foi possível equipar esse item.';
-            detailModal.remove();
-            this.render();
-          }
-        });
+        if (this.inventoryView === 'character') {
+          const canEquip = this.selectedHero.hp > 0
+            && (this.selectedHero.progression?.level ?? 1) >= (def.minLevel ?? 1)
+            && (!def.allowedClasses || def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer'));
+          const equip = document.createElement('button');
+          equip.type = 'button';
+          equip.textContent = 'Equipar';
+          equip.disabled = !canEquip;
+          equip.style.cssText = STYLE.button + 'flex:1;background:#365314;border-color:#65a30d;opacity:' + (canEquip ? '1' : '.45') + ';';
+          equip.addEventListener('click', () => {
+            if (this.campaign.inventory.equip(this.selectedHero, item.instanceId, ITEM_DEFINITIONS)) {
+              detailModal.remove();
+              this.render();
+              void this.persistEquipmentChange();
+            } else {
+              this.message = 'Não foi possível equipar esse item.';
+              detailModal.remove();
+              this.render();
+            }
+          });
+          actionRow.append(equip);
+        }
         const sell = document.createElement('button');
         sell.type = 'button';
         sell.textContent = 'Vender';
