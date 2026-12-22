@@ -482,7 +482,7 @@ export class PreparationScreen {
     equipmentTitle.style.cssText = 'margin:0 0 10px;font-size:1.15rem;';
     const slots = document.createElement('div');
     slots.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;';
-    for (const slot of SLOTS) {
+    if (this.inventoryView === 'character') for (const slot of SLOTS) {
       const card = document.createElement('div');
       card.style.cssText = 'padding:8px;border:1px dashed #475569;border-radius:7px;background:#101723;';
       const equippedId = this.selectedHero.equipment?.[slot.id];
@@ -502,9 +502,8 @@ export class PreparationScreen {
       }
       slots.append(card);
     }
-    slots.hidden = this.inventoryView === 'catalog';
     const inventoryTitle = document.createElement('h3');
-    inventoryTitle.textContent = this.inventoryView === 'catalog' ? 'Todos os seus itens' : 'Inventário disponível';
+    inventoryTitle.textContent = this.inventoryView === 'catalog' ? 'Itens disponíveis para administração' : 'Itens disponíveis para este personagem';
     inventoryTitle.style.cssText = 'font-size:.9rem;margin:14px 0 8px;color:#cbd5e1;';
     const filterGrid = document.createElement('div');
     filterGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;margin-bottom:10px;';
@@ -563,10 +562,13 @@ export class PreparationScreen {
     });
     const items = document.createElement('div');
     items.style.cssText = 'display:grid;gap:6px;';
+    const equippedItemIds = new Set(this.campaign.party.flatMap((hero) => Object.values(hero.equipment ?? {}).filter((id): id is string => Boolean(id))));
     const filteredItems = [...this.campaign.inventory.items]
       .filter((item) => {
         const def = ITEM_DEFINITIONS[item.definitionId];
         if (!def) return false;
+        // O catálogo administra somente itens livres; equipamentos ficam exclusivamente no inventário do personagem.
+        if (this.inventoryView === 'catalog' && equippedItemIds.has(item.instanceId)) return false;
         if (this.inventoryView === 'character') {
           if ((this.selectedHero.progression?.level ?? 1) < (def.minLevel ?? 1)) return false;
           if (def.allowedClasses && !def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer')) return false;
@@ -727,7 +729,11 @@ export class PreparationScreen {
       });
       items.append(card);
     }
-    equipmentCard.append(equipmentTitle, slots, inventoryTitle, filterGrid, items);
+    if (this.inventoryView === 'catalog') {
+      equipmentCard.append(equipmentTitle, inventoryTitle, filterGrid, items);
+    } else {
+      equipmentCard.append(equipmentTitle, slots, inventoryTitle, filterGrid, items);
+    }
     if (filteredItems.length === 0) {
       const empty = document.createElement('p');
       empty.textContent = 'Nenhum item corresponde aos filtros selecionados.';
