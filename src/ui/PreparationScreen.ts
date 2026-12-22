@@ -12,7 +12,7 @@ import clericSprite from '../assets/sprites/cleric.png';
 const PORTRAITS = import.meta.glob('../assets/portraits/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PLAYER_ICONS = import.meta.glob('../assets/icons/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import itemAtlasTier1 from '../assets/sprites/items/item-atlas-faixa-1.png';
-import itemAtlasTier2Plus from '../assets/sprites/items/item-atlas-faixa-2.svg';
+import itemAtlasTier2Plus from '../assets/sprites/items/item-atlas-faixa-2.png';
 
 function itemSpriteIndex(name: string, slot: EquipmentSlot): number {
   const value = name.toLocaleLowerCase('pt-BR');
