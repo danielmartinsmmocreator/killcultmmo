@@ -182,8 +182,46 @@ export class PreparationScreen {
 
   private render(): void {
     const page = document.createElement('main');
-    page.className = 'preparation-screen';
+    page.className = 'preparation-screen prep-home-v2';
     page.style.cssText = '';
+    const homeStyles = document.createElement('style');
+    homeStyles.textContent = `
+      .prep-home-v2{box-sizing:border-box;width:100%;max-width:1500px;min-height:100%;margin:0 auto;padding:clamp(10px,2vw,24px);color:#f4e4c1;background-color:#171a1c;background-image:radial-gradient(ellipse at 15% 10%,rgba(130,91,48,.24),transparent 38%),radial-gradient(ellipse at 85% 85%,rgba(53,65,66,.28),transparent 42%),repeating-linear-gradient(132deg,rgba(255,255,255,.018) 0 2px,transparent 2px 18px),linear-gradient(145deg,#242321,#111719 58%,#24201c);font-family:inherit}
+      .prep-home-v2 *{box-sizing:border-box}
+      .prep-home-v2 .prep-layout{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.55fr);gap:clamp(12px,1.8vw,24px);align-items:start}
+      .prep-home-v2 .prep-menu{display:flex;flex-direction:column;gap:14px;min-width:0}
+      .prep-home-v2 .prep-profile{display:flex;align-items:center;gap:12px;padding:10px;border:2px solid #85633d;border-radius:8px;background:linear-gradient(145deg,#493321,#211b17);box-shadow:inset 0 0 0 2px #171311,0 5px 14px #0009}
+      .prep-home-v2 .prep-avatar{width:clamp(76px,8vw,112px);height:clamp(76px,8vw,112px);flex:0 0 auto;object-fit:cover;border:3px solid #c69b5b;border-radius:50%;background:#171b20;box-shadow:0 0 0 3px #33251a}
+      .prep-home-v2 .prep-profile strong{font-family:inherit;text-shadow:0 2px 3px #000}
+      .prep-home-v2 .prep-profile [style*="ANDAR MÁXIMO"]{line-height:1.6;color:#f4d18d!important;font-weight:800}
+      .prep-home-v2 .prep-menu h2{margin:0!important;padding:0 0 2px;color:#f1d49b;font-size:1rem;letter-spacing:.12em}
+      .prep-home-v2 .prep-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px;border:2px solid #725333;border-radius:8px;background:linear-gradient(145deg,#493423,#201b18);box-shadow:inset 0 0 0 2px #171311,0 5px 14px #0008}
+      .prep-home-v2 .prep-menu-grid button{min-height:48px;padding:9px 6px;border:2px solid #a27a4c;border-radius:6px;background:linear-gradient(180deg,#805533,#4c2d1c);color:#ffe0a1;font-weight:900;font-size:clamp(.75rem,1vw,.95rem);text-transform:uppercase;text-shadow:0 2px 2px #24140b;box-shadow:inset 0 1px 0 #e3bd80,0 3px 0 #21160f;cursor:pointer}
+      .prep-home-v2 .prep-menu-grid button:hover{filter:brightness(1.18);transform:translateY(-1px)}
+      .prep-home-v2 .prep-expedition{order:0;width:100%;min-height:76px;padding:14px;border:3px solid #c18a50;border-radius:8px;background:linear-gradient(180deg,#a83c32,#5b171b);color:#ffe0a1;font-size:clamp(1.25rem,2.1vw,2rem);font-weight:1000;letter-spacing:.04em;text-shadow:0 3px 3px #3b0d12;box-shadow:inset 0 0 0 2px #42191a,0 5px 0 #251414,0 8px 16px #0008;cursor:pointer}
+      .prep-home-v2 .prep-expedition:disabled{opacity:.5;cursor:not-allowed}
+      .prep-home-v2 .prep-skip-range{padding:14px;border:2px solid #927044;border-radius:8px;background:linear-gradient(145deg,#29313a,#151b22);box-shadow:inset 0 0 0 2px #11161c,0 5px 14px #0008;text-align:center}
+      .prep-home-v2 .prep-skip-range>strong{display:block;color:#f3d49b;font-size:1.05rem;letter-spacing:.05em}
+      .prep-home-v2 .prep-skip-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0;color:#f6d28d}
+      .prep-home-v2 .prep-skip-controls button,.prep-home-v2 .prep-skip-confirm{border:1px solid #b18a58;border-radius:5px;background:linear-gradient(#805b37,#4b321f);color:#ffe4ad;font-weight:900;padding:7px 12px}
+      .prep-home-v2 .prep-skip-confirm{width:100%;margin-top:4px}
+      .prep-home-v2 .prep-right{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+      .prep-home-v2 .prep-board{padding:10px;border:3px solid #796044;border-radius:8px;background:linear-gradient(145deg,#252b31,#11161c);box-shadow:inset 0 0 0 2px #0b1015,0 6px 18px #000a}
+      .prep-home-v2 .prep-board-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+      .prep-home-v2 .prep-board-grid>button{min-width:0;aspect-ratio:1;border:2px solid #555b60!important;border-radius:5px!important;background:linear-gradient(145deg,#3b4249,#222930)!important;box-shadow:inset 0 0 0 2px #161b20,0 2px 3px #0008}
+      .prep-home-v2 .prep-board-grid>button.prep-board-selected{border-color:#f5c64c!important;box-shadow:inset 0 0 0 2px #7c5b20,0 0 10px #f5c64c99}
+      .prep-home-v2 .prep-heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0}
+      .prep-home-v2 .prep-hero{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:7px;border:2px solid #80664e!important;border-radius:7px;background:linear-gradient(155deg,#392b20,#17191c);box-shadow:inset 0 0 0 2px #111,0 4px 12px #0009}
+      .prep-home-v2 .prep-hero img{width:100%;height:clamp(100px,12vw,170px);object-fit:cover;object-position:center top;border:1px solid #9b774e;border-radius:4px;background:#10151b;cursor:pointer}
+      .prep-home-v2 .prep-hero-title{min-height:42px;padding:6px 1px;color:#f3d49b;text-align:center;font-size:clamp(.68rem,.95vw,.9rem);font-weight:900;line-height:1.3}
+      .prep-home-v2 .prep-hero-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:auto}
+      .prep-home-v2 .prep-hero-actions button{width:100%;min-width:0;padding:6px 3px!important;border:1px solid #9d774d!important;border-radius:4px!important;background:linear-gradient(#765133,#41291b)!important;color:#f8dfb1!important;font-size:clamp(.62rem,.8vw,.78rem);font-weight:800;white-space:normal}
+      .prep-home-v2 .prep-hero-actions button:disabled{opacity:.4}
+      .prep-home-v2 .prep-footer{margin-top:0;padding:10px!important;border:1px solid #725333!important;border-radius:7px;background:#211c18!important}
+      @media(max-width:850px){.prep-home-v2 .prep-layout{grid-template-columns:minmax(0,1fr)}.prep-home-v2 .prep-right{order:2}.prep-home-v2 .prep-menu{order:1}.prep-home-v2 .prep-hero img{height:clamp(85px,20vw,150px)}}
+      @media(max-width:520px){.prep-home-v2{padding:8px}.prep-home-v2 .prep-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}.prep-home-v2 .prep-board{padding:5px}.prep-home-v2 .prep-board-grid{gap:3px}.prep-home-v2 .prep-profile{gap:9px}.prep-home-v2 .prep-avatar{width:70px;height:70px}}
+    `;
+    page.append(homeStyles);
     const eyebrow = document.createElement('p');
     eyebrow.textContent = 'KILL CULT MMO · BASE DE OPERAÇÕES';
     eyebrow.style.cssText = 'color:#a78bfa;font-weight:800;letter-spacing:.16em;font-size:.75rem;margin:0 0 8px;';
@@ -232,7 +270,7 @@ export class PreparationScreen {
     settings.addEventListener('click',()=>settingsModal.hidden=false);
     settingsCard.append(settingsTitle,settingsHint,customizeProfile,cosmeticTitle,cosmeticHint,iconGrid,signOut,closeSettings);
     settingsModal.append(settingsCard);profileInfo.append(playerName,levelLine,settings);profile.append(avatar,profileInfo);
-    page.append(profile,settingsModal);
+    page.append(settingsModal);
 
     const devPanel = document.createElement('section');
     devPanel.hidden = true;
@@ -409,7 +447,7 @@ export class PreparationScreen {
     skipControls.append(previousRange, rangeLabel, nextRange, skipCost);
     skipRange.append(skipTitle, skipControls, skipConfirm);
     updateSkipControls();
-    left.append(gameTitle, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
+    left.append(profile, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
 
     const right = document.createElement('div');
     right.className='prep-right'; right.style.cssText='';
@@ -820,6 +858,7 @@ export class PreparationScreen {
     });
     footer.append(summary, warning);
     left.insertBefore(start, skipRange);
+    left.append(footer);
     this.root.replaceChildren(page);
     // Recriar a tela após equipar/vender mantém o inventário aberto até o jogador fechá-lo.
     if (this.inventoryOpen) inventoryWindow.style.display = 'flex';
