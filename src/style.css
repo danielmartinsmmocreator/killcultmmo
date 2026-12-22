@@ -1705,3 +1705,93 @@ button {
   padding: 8px 5px !important;
   font-size: 8px !important;
 }
+
+/* ============================================================
+   BATTLESCENE — moldura de botões baseada na tela de preparação
+   Mantém a estrutura e as dimensões atuais; altera apenas o acabamento.
+   ============================================================ */
+#app:has(.battle-hero-rail) .battle-rail--left .btn-pass,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attack,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-retreat,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-open-attributes,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-ability,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-confirm,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-cancel,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-close-attributes,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-advance,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-extract,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attribute-batch,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attribute,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-dev-settings,
+#app:has(.battle-hero-rail) #game-container .board-floor-actions button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('./assets/backgrounds/button.png') !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  color: #ffe16b !important;
+  font-family: 'Press Start 2P', monospace !important;
+  font-weight: 400 !important;
+  text-shadow: 1px 1px 0 #190d19, -1px -1px 0 #190d19, 0 2px 2px #000 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: filter .15s ease, transform .15s ease;
+}
+
+/* Botões principais: a moldura acompanha a área existente sem alterar o layout. */
+#app:has(.battle-hero-rail) .battle-rail--left .btn-pass,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attack,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-retreat,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-open-attributes,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-advance,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-extract {
+  min-height: 42px;
+  padding: 10px 12px !important;
+  font-size: clamp(8px, .7vw, 11px) !important;
+  line-height: 1.4 !important;
+}
+
+/* A habilidade fica sobre o retrato: preservar o tamanho compacto do selo. */
+#app:has(.battle-hero-rail) .battle-rail--left .hero-special-button {
+  min-width: 34px;
+  min-height: 24px;
+  padding: 5px 7px !important;
+  font-size: 7px !important;
+}
+
+/* Confirmação, atributos e controles auxiliares usam a mesma linguagem visual. */
+#app:has(.battle-hero-rail) .battle-rail--left .btn-confirm,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-cancel,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-close-attributes,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attribute-batch,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-attribute,
+#app:has(.battle-hero-rail) .battle-rail--left .btn-dev-settings,
+#app:has(.battle-hero-rail) #game-container .board-floor-actions button {
+  min-height: 32px;
+  padding: 7px 10px !important;
+  font-size: clamp(7px, .62vw, 9px) !important;
+  line-height: 1.35 !important;
+}
+
+/* Estados: não deslocar os botões nem apagar a textura ao desabilitar. */
+#app:has(.battle-hero-rail) .battle-rail--left button:hover:not(:disabled),
+#app:has(.battle-hero-rail) #game-container .board-floor-actions button:hover:not(:disabled) {
+  filter: brightness(1.16) !important;
+  transform: translateY(-1px);
+}
+
+#app:has(.battle-hero-rail) .battle-rail--left button:active:not(:disabled),
+#app:has(.battle-hero-rail) #game-container .board-floor-actions button:active:not(:disabled) {
+  filter: brightness(.94) !important;
+  transform: translateY(1px);
+}
+
+#app:has(.battle-hero-rail) .battle-rail--left button:disabled,
+#app:has(.battle-hero-rail) #game-container .board-floor-actions button:disabled {
+  opacity: .48;
+  filter: grayscale(.35);
+  cursor: not-allowed;
+}
+
