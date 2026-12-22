@@ -596,6 +596,7 @@ export class PreparationScreen {
           case 'rarity-desc': return rarityB - rarityA || floorB - floorA || strengthB - strengthA;
           case 'rarity-asc': return rarityA - rarityB || floorB - floorA || strengthB - strengthA;
         }
+        return 0;
       });
     items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;';
     for (const item of filteredItems) {
