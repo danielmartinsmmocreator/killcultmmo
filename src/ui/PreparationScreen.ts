@@ -613,7 +613,23 @@ export class PreparationScreen {
       card.setAttribute('aria-label', def.name + ' · ' + (rarityLabels[rarity] ?? 'COMUM') + ' · Ver detalhes');
       card.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid ' + rarityColors[rarity] + ';border-radius:9px;background:linear-gradient(160deg,#263449,#111827);color:#f8fafc;cursor:pointer;text-align:center;';
       const iconFrame = document.createElement('span');
-      iconFrame.style.cssText = 'width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
+      iconFrame.style.cssText = 'position:relative;width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
+      const equippedInstanceId = this.inventoryView === 'character' ? this.selectedHero.equipment?.[def.slot] : undefined;
+      const equippedDefinitionId = equippedInstanceId
+        ? this.campaign.inventory.definitionOf(equippedInstanceId)
+        : undefined;
+      const equippedStrength = equippedDefinitionId
+        ? ITEM_DEFINITIONS[equippedDefinitionId]?.bonuses.strength ?? 0
+        : 0;
+      const itemStrength = def.bonuses.strength ?? 0;
+      const strengthDifference = itemStrength - equippedStrength;
+      if (this.inventoryView === 'character' && strengthDifference > 0) {
+        const upgradeArrow = document.createElement('span');
+        upgradeArrow.textContent = '↑';
+        upgradeArrow.setAttribute('aria-label', 'Melhoria de força');
+        upgradeArrow.style.cssText = 'position:absolute;top:-7px;right:-7px;z-index:2;width:25px;height:25px;display:flex;align-items:center;justify-content:center;border:2px solid #14532d;border-radius:50%;background:#16a34a;color:#fff;font-size:19px;font-weight:1000;line-height:1;text-shadow:0 1px 2px #14532d;box-shadow:0 2px 7px #000a;';
+        iconFrame.append(upgradeArrow);
+      }
       const iconIndex = itemSpriteIndex(def.name, def.slot);
       if (iconIndex >= 0) {
         const sprite = document.createElement('span');
@@ -676,13 +692,6 @@ export class PreparationScreen {
         for (const [key, amount] of Object.entries(def.bonuses)) {
           const label = key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa';
           if (key === 'strength' && this.inventoryView === 'character') {
-            const equippedInstanceId = this.selectedHero.equipment?.[def.slot];
-            const equippedDefinitionId = equippedInstanceId
-              ? this.campaign.inventory.definitionOf(equippedInstanceId)
-              : undefined;
-            const equippedStrength = equippedDefinitionId
-              ? ITEM_DEFINITIONS[equippedDefinitionId]?.bonuses.strength ?? 0
-              : 0;
             const difference = amount - equippedStrength;
             const comparison = document.createElement('div');
             comparison.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #334155;border-radius:7px;background:#0f172a;';
@@ -690,7 +699,7 @@ export class PreparationScreen {
             comparisonLabel.textContent = label;
             comparisonLabel.style.cssText = 'color:#94a3b8;font-size:.82rem;';
             const comparisonValue = document.createElement('strong');
-            comparisonValue.textContent = (difference > 0 ? '↑ ' : '') + '+' + amount + ' (' + (difference > 0 ? '+' : '') + difference + ')';
+            comparisonValue.textContent = '+' + amount + ' (' + (difference > 0 ? '+' : '') + difference + ')';
             comparisonValue.style.cssText = 'font-size:.82rem;text-align:right;color:' + (difference > 0 ? '#4ade80' : difference < 0 ? '#f87171' : '#cbd5e1') + ';';
             comparison.append(comparisonLabel, comparisonValue);
             detailStats.append(comparison);
