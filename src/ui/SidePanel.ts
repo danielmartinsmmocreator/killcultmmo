@@ -158,7 +158,7 @@ export class SidePanel {
     this.onCooperativeAction = onCooperativeAction;
     this.cooperativeMode = cooperativeMode;
 
-    const title = el('h1', undefined, 'Roguelike Alfa');
+    const title = el('h1', undefined, 'KillCult MMO');
 
     const floorRow = el('div', 'floor-row');
     floorRow.append(this.floorEl, this.encounterEl);
