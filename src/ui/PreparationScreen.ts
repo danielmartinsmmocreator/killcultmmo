@@ -618,15 +618,23 @@ export class PreparationScreen {
       const equippedDefinitionId = equippedInstanceId
         ? this.campaign.inventory.definitionOf(equippedInstanceId)
         : undefined;
-      const equippedStrength = equippedDefinitionId
-        ? ITEM_DEFINITIONS[equippedDefinitionId]?.bonuses.strength ?? 0
-        : 0;
-      const itemStrength = def.bonuses.strength ?? 0;
-      const strengthDifference = itemStrength - equippedStrength;
-      if (this.inventoryView === 'character' && strengthDifference > 0) {
+      const equippedDefinition = equippedDefinitionId ? ITEM_DEFINITIONS[equippedDefinitionId] : undefined;
+      const equippedBonuses = equippedDefinition?.bonuses ?? {};
+      const statKeys = ['strength', 'vitality', 'defense'] as const;
+      const statDifferences = statKeys.map((key) => (def.bonuses[key] ?? 0) - (equippedBonuses[key] ?? 0));
+      const specialDifferences = [
+        (def.defensePercent ?? 0) - (equippedDefinition?.defensePercent ?? 0),
+        (def.lifestealPercent ?? 0) - (equippedDefinition?.lifestealPercent ?? 0),
+        Number(Boolean(def.ignoreFirstHitPerEncounter)) - Number(Boolean(equippedDefinition?.ignoreFirstHitPerEncounter)),
+      ];
+      const isUpgrade = !equippedDefinition
+        || (statDifferences.every((difference) => difference >= 0)
+          && specialDifferences.every((difference) => difference >= 0)
+          && [...statDifferences, ...specialDifferences].some((difference) => difference > 0));
+      if (this.inventoryView === 'character' && isUpgrade) {
         const upgradeArrow = document.createElement('span');
         upgradeArrow.textContent = '↑';
-        upgradeArrow.setAttribute('aria-label', 'Melhoria de força');
+        upgradeArrow.setAttribute('aria-label', 'Melhoria em relação ao item equipado');
         upgradeArrow.style.cssText = 'position:absolute;top:-7px;right:-7px;z-index:2;width:25px;height:25px;display:flex;align-items:center;justify-content:center;border:2px solid #14532d;border-radius:50%;background:#16a34a;color:#fff;font-size:19px;font-weight:1000;line-height:1;text-shadow:0 1px 2px #14532d;box-shadow:0 2px 7px #000a;';
         iconFrame.append(upgradeArrow);
       }
@@ -689,10 +697,13 @@ export class PreparationScreen {
         addDetail('Tipo', SLOTS.find((slot) => slot.id === def.slot)?.label ?? def.slot);
         addDetail('Classe', def.allowedClasses?.map((id) => ({ warrior: 'Guerreiro', assassin: 'Assassino', mage: 'Mago', cleric: 'Clérigo', archer: 'Arqueiro' }[id])).join(', ') ?? 'Todas');
         addDetail('Nível mínimo', String(def.minLevel ?? 1));
-        for (const [key, amount] of Object.entries(def.bonuses)) {
-          const label = key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa';
-          if (key === 'strength' && this.inventoryView === 'character') {
-            const difference = amount - equippedStrength;
+        const statLabels: Record<typeof statKeys[number], string> = { strength: 'Força', vitality: 'Vitalidade', defense: 'Defesa' };
+        const detailStatKeys = this.inventoryView === 'character' ? statKeys : Object.keys(def.bonuses) as Array<typeof statKeys[number]>;
+        for (const key of detailStatKeys) {
+          const amount = def.bonuses[key] ?? 0;
+          const label = statLabels[key];
+          if (this.inventoryView === 'character') {
+            const difference = amount - (equippedBonuses[key] ?? 0);
             const comparison = document.createElement('div');
             comparison.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #334155;border-radius:7px;background:#0f172a;';
             const comparisonLabel = document.createElement('span');
