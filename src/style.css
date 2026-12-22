@@ -129,46 +129,71 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  column-gap: 12px;
-  row-gap: 8px;
-  width: min(74%, 520px);
+  column-gap: clamp(8px, 1.2vw, 18px);
+  row-gap: clamp(2px, .6vh, 8px);
+  width: min(74%, 560px);
   margin-left: 7%;
 }
 
 .prep-menu-grid button {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   width: 100%;
   min-width: 0;
   min-height: 0;
-  aspect-ratio: 4.1 / 1;
+  aspect-ratio: 648 / 243;
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 12px 10px;
   border: 0;
   border-radius: 0;
   background-color: transparent;
   background-image: url('./assets/backgrounds/button.png');
-  background-position: center;
+  background-position: 61.1111% 40.909%;
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-size: 102.7778% auto;
   color: #ffe16b;
-  text-shadow: 1px 1px 0 #190d19, -1px -1px 0 #190d19;
-  font-size: clamp(10px, 1.25vw, 18px);
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(9px, 1.05vw, 15px);
   line-height: 1.35;
   text-align: center;
+  text-shadow: 2px 2px 0 #24130c, -1px -1px 0 #24130c, 0 3px 5px #000;
   text-transform: uppercase;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 2px #0009);
   cursor: pointer;
-  transition: filter .15s ease, transform .15s ease;
+  transform-origin: center bottom;
+  transition: filter .16s ease, transform .16s ease;
+}
+
+.prep-menu-grid button:nth-child(3)::after,
+.prep-menu-grid button:nth-child(4)::after,
+.prep-menu-grid button:nth-child(5)::after {
+  content: 'EM BREVE';
+  display: block;
+  color: #d7bd79;
+  font-size: clamp(6px, .58vw, 8px);
+  line-height: 1.2;
+  letter-spacing: .08em;
+  text-shadow: 1px 1px 0 #24130c, 0 2px 3px #000;
 }
 
 .prep-menu-grid button:hover {
-  filter: brightness(1.12);
-  transform: translateY(-2px);
+  filter: brightness(1.16) drop-shadow(0 6px 3px #000b);
+  transform: translateY(-3px) rotate(-.5deg);
 }
 
 .prep-menu-grid button:active {
-  transform: translateY(1px);
+  filter: brightness(.96) drop-shadow(0 2px 1px #0009);
+  transform: translateY(1px) rotate(0);
+}
+
+.prep-menu-grid button:focus-visible {
+  outline: 2px solid #ffe16b;
+  outline-offset: -10px;
 }
 
 .prep-dev-button {
@@ -393,16 +418,17 @@ button {
   }
 
   .prep-menu-grid {
-    width: min(74%, 520px);
-    column-gap: 8px;
-    row-gap: 6px;
+    width: min(74%, 560px);
+    column-gap: clamp(8px, 1.2vw, 18px);
+    row-gap: clamp(2px, .6vh, 8px);
   }
 
   .prep-menu-grid button {
     min-height: 0;
     width: 100%;
+    aspect-ratio: 648 / 243;
     padding: 5px;
-    font-size: clamp(9px, 1.2vw, 14px);
+    font-size: clamp(8px, 1vw, 13px);
   }
 
   .prep-right {
@@ -459,9 +485,16 @@ button {
   .prep-menu-grid button {
     width: 100%;
     min-height: 0;
-    aspect-ratio: 3.8 / 1;
+    aspect-ratio: 648 / 243;
     margin: 0;
-    font-size: 10px;
+    padding: 5px 4px 7px;
+    font-size: clamp(7px, 2vw, 10px);
+  }
+
+  .prep-menu-grid button:nth-child(3)::after,
+  .prep-menu-grid button:nth-child(4)::after,
+  .prep-menu-grid button:nth-child(5)::after {
+    font-size: clamp(5px, 1.35vw, 7px);
   }
 
   .prep-right {
