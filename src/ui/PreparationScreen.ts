@@ -87,11 +87,10 @@ export class PreparationScreen {
   private readonly onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>;
   private message = '';
   private inventoryOpen = false;
+  private inventoryView: 'character' | 'catalog' = 'character';
   private inventoryRangeFilter: number | null | 'unknown' = null;
-  private inventorySlotFilter: EquipmentSlot | 'all' = 'all';
-  private inventoryClassFilter: 'all' | 'warrior' | 'assassin' | 'mage' | 'cleric' | 'archer' = 'all';
+  private inventoryStrengthFilter = 'all';
   private inventoryRarityFilter: 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' = 'all';
-  private inventorySort: 'floor-asc' | 'floor-desc' | 'rarity-desc' | 'rarity-asc' = 'floor-desc';
   private devPanelOpen = false;
 
   constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void) {
@@ -361,7 +360,7 @@ export class PreparationScreen {
     const roster = document.createElement('div');
     roster.className = 'prep-menu-grid';
     roster.style.cssText='';
-    for (const label of ['Guildas','Itens','PVP','Mercado Global','Eventos','Configuração']) { const button=document.createElement('button'); button.type='button'; button.textContent=label; button.addEventListener('click',()=>{if(label==='Itens'){this.inventoryOpen=true;this.render();}else if(label==='Guildas'){this.onOpenGuilds?.();}else if(label==='Expedições'){this.onOpenExpeditions?.();}else if(label==='Configuração'){settingsModal.hidden=false;}else{this.message=label+' · EM BREVE';this.render();}}); roster.append(button); }
+    for (const label of ['Guildas','Itens','PVP','Mercado Global','Eventos','Configuração']) { const button=document.createElement('button'); button.type='button'; button.textContent=label; button.addEventListener('click',()=>{if(label==='Itens'){this.inventoryView='catalog';this.inventoryOpen=true;this.render();}else if(label==='Guildas'){this.onOpenGuilds?.();}else if(label==='Expedições'){this.onOpenExpeditions?.();}else if(label==='Configuração'){settingsModal.hidden=false;}else{this.message=label+' · EM BREVE';this.render();}}); roster.append(button); }
     const skipRange = document.createElement('section');
     skipRange.className = 'prep-skip-range';
     let selectedSkipRange = Math.max(2, this.maxUnlockedSkipRange);
@@ -469,7 +468,7 @@ export class PreparationScreen {
       const title=document.createElement('div');title.className='prep-hero-title';const className=document.createElement('span');className.textContent=hero.definition.name+' ·';const level=document.createElement('span');level.textContent='Nv. '+(hero.progression?.level??1);title.append(className,document.createElement('br'),level);card.append(title);
       const actions=document.createElement('div');actions.className='prep-hero-actions';
       const add=document.createElement('button');add.type='button';add.textContent=chosen?'Remover':'Adicionar';add.style.cssText=STYLE.button;add.disabled=hero.hp<=0||(!chosen&&this.selectedUids.size>=3);add.addEventListener('click',()=>{if(chosen){if(this.selectedUids.size>1)this.selectedUids.delete(hero.uid);else this.message='A equipe precisa ter pelo menos um herói.';}else{this.selectedUids.add(hero.uid);this.selectedHero=hero;const pos=this.findFreePosition();if(pos)this.positions.set(hero.uid,pos);}this.render();});
-      const inv=document.createElement('button');inv.type='button';inv.textContent='Inventário';inv.style.cssText=STYLE.button;inv.addEventListener('click',()=>{this.selectedHero=hero;this.inventoryOpen=true;this.render();});
+      const inv=document.createElement('button');inv.type='button';inv.textContent='Inventário';inv.style.cssText=STYLE.button;inv.addEventListener('click',()=>{this.selectedHero=hero;this.inventoryView='character';this.inventoryOpen=true;this.render();});
       const attrs=document.createElement('button');attrs.type='button';attrs.textContent='Atributos';attrs.style.cssText=STYLE.button;attrs.addEventListener('click',()=>{this.selectedHero=hero;const p=hero.progression;if(!p)return;const modal=document.createElement('div');modal.className='prep-modal';const dialog=document.createElement('div');dialog.className='prep-modal-card';const title=document.createElement('h2');title.textContent='Atributos · '+hero.definition.name;const level=document.createElement('p');const stats=document.createElement('div');stats.style.cssText='display:grid;gap:8px;margin:14px 0;';const actionsPanel=document.createElement('div');actionsPanel.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;';const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText=STYLE.button;close.addEventListener('click',()=>modal.remove());const refresh=()=>{level.textContent='Nível '+p.level+' · '+p.unspentAttributePoints+' ponto(s) disponíveis';stats.replaceChildren();for(const [label,key] of [['Força','strength'],['Vitalidade','vitality'],['Defesa','defense']] as const){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#101723;border-radius:6px;';const name=document.createElement('span');name.textContent=label;const value=document.createElement('strong');value.textContent=String(p.attributes[key]);const addPoint=document.createElement('button');addPoint.type='button';addPoint.textContent='+1';addPoint.style.cssText=STYLE.button+'padding:5px 10px;';addPoint.disabled=p.unspentAttributePoints<1||!this.onAllocateBaseAttribute;addPoint.addEventListener('click',async()=>{addPoint.disabled=true;const saved=await this.onAllocateBaseAttribute?.(hero.definition.id,key);if(saved){p.unspentAttributePoints=Math.max(0,p.unspentAttributePoints-1);p.attributes[key]+=1;if(key==='strength')hero.damage+=1;else if(key==='vitality'){hero.maxHp+=5;hero.hp=Math.min(hero.maxHp,hero.hp+5);}refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else addPoint.disabled=false;});row.append(name,value,addPoint);stats.append(row);}for(const [label,value] of [['Vida',hero.hp+'/'+hero.maxHp],['Dano',String(hero.damage)]]){const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;padding:9px;background:#101723;border-radius:6px;';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);stats.append(row);}};refresh();const buy=document.createElement('button');buy.type='button';buy.textContent='Comprar 1 ponto · 10.000 ouro';buy.style.cssText=STYLE.button;buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;buy.addEventListener('click',async()=>{if(!(await this.confirmInGame('Comprar ponto de atributo', 'Deseja comprar 1 ponto de atributo para '+hero.definition.name+' por 10.000 ouro?', 'Comprar por 10.000 ouro')))return;buy.disabled=true;const saved=await this.onBuyBaseAttributePoint?.(hero.definition.id);if(saved){this.campaign.gold=Math.max(0,this.campaign.gold-10000);goldBalance.textContent='🪙 Ouro disponível: '+this.campaign.gold.toLocaleString('pt-BR');levelLine.textContent='ANDAR MÁXIMO '+this.highestFloor+' · NÍVEL MUNDIAL '+worldLevel+' · OURO '+this.campaign.gold.toLocaleString('pt-BR');p.unspentAttributePoints+=1;refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else buy.disabled=false;});const reset=document.createElement('button');reset.type='button';const resetCost=p.level*200;reset.textContent='Redefinir atributos · '+resetCost.toLocaleString('pt-BR')+' ouro';reset.style.cssText=STYLE.button;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;reset.addEventListener('click',async()=>{if(!(await this.confirmInGame('Redefinir atributos', 'Deseja redefinir os atributos de '+hero.definition.name+' por '+resetCost.toLocaleString('pt-BR')+' ouro? Os pontos gastos voltarão para a reserva.', 'Redefinir')))return;reset.disabled=true;const saved=await this.onResetBaseAttributes?.(hero.definition.id);if(saved){this.campaign.gold=Math.max(0,this.campaign.gold-resetCost);goldBalance.textContent='🪙 Ouro disponível: '+this.campaign.gold.toLocaleString('pt-BR');levelLine.textContent='ANDAR MÁXIMO '+this.highestFloor+' · NÍVEL MUNDIAL '+worldLevel+' · OURO '+this.campaign.gold.toLocaleString('pt-BR');const refunded=p.attributes.strength+p.attributes.vitality+p.attributes.defense;hero.damage=Math.max(0,hero.damage-p.attributes.strength);hero.maxHp=Math.max(1,hero.maxHp-p.attributes.vitality*5);hero.hp=Math.min(hero.hp,hero.maxHp);p.attributes={strength:0,vitality:0,defense:0};p.unspentAttributePoints+=refunded;refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else reset.disabled=false;});const note=document.createElement('p');note.textContent='A distribuição, compra e redefinição só podem ser feitas na base. O ouro temporário da expedição não pode ser usado.';note.style.cssText='color:#cbd5e1;font-size:.85rem;';actionsPanel.append(buy,reset);dialog.append(title,level,stats,actionsPanel,note,close);modal.append(dialog);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});document.body.append(modal);});
       actions.append(add,inv,attrs);card.append(actions);heroStrip.append(card);
     }
@@ -479,7 +478,7 @@ export class PreparationScreen {
     equipmentCard.className = 'inventory-window-content';
     equipmentCard.style.cssText = STYLE.card;
     const equipmentTitle = document.createElement('h2');
-    equipmentTitle.textContent = `Equipamentos · ${this.selectedHero.definition.name}`;
+    equipmentTitle.textContent = this.inventoryView === 'catalog' ? 'Catálogo de itens' : `Equipamentos · ${this.selectedHero.definition.name}`;
     equipmentTitle.style.cssText = 'margin:0 0 10px;font-size:1.15rem;';
     const slots = document.createElement('div');
     slots.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;';
@@ -503,11 +502,12 @@ export class PreparationScreen {
       }
       slots.append(card);
     }
+    slots.hidden = this.inventoryView === 'catalog';
     const inventoryTitle = document.createElement('h3');
-    inventoryTitle.textContent = 'Inventário disponível';
+    inventoryTitle.textContent = this.inventoryView === 'catalog' ? 'Todos os seus itens' : 'Inventário disponível';
     inventoryTitle.style.cssText = 'font-size:.9rem;margin:14px 0 8px;color:#cbd5e1;';
     const filterGrid = document.createElement('div');
-    filterGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-bottom:10px;';
+    filterGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;margin-bottom:10px;';
     const makeFilter = (label: string, value: string, options: Array<{ value: string; label: string }>, onChange: (value: string) => void): HTMLSelectElement => {
       const wrapper = document.createElement('label');
       wrapper.style.cssText = 'display:grid;gap:4px;color:#94a3b8;font-size:.72rem;font-weight:700;';
@@ -528,25 +528,7 @@ export class PreparationScreen {
       filterGrid.append(wrapper);
       return select;
     };
-    makeFilter('Tipo de equipamento', this.inventorySlotFilter, [
-      { value: 'all', label: 'Todos os tipos' },
-      ...SLOTS.map((slot) => ({ value: slot.id, label: slot.label })),
-    ], (value) => {
-      this.inventorySlotFilter = value === 'all' ? 'all' : value as EquipmentSlot;
-      this.render();
-    });
-    makeFilter('Classe compatível', this.inventoryClassFilter, [
-      { value: 'all', label: 'Todas as classes' },
-      { value: 'warrior', label: 'Guerreiro' },
-      { value: 'assassin', label: 'Assassino' },
-      { value: 'mage', label: 'Mago' },
-      { value: 'cleric', label: 'Clérigo' },
-      { value: 'archer', label: 'Arqueiro' },
-    ], (value) => {
-      this.inventoryClassFilter = value as typeof this.inventoryClassFilter;
-      this.render();
-    });
-    makeFilter('Faixa de obtenção', this.inventoryRangeFilter === null ? 'all' : String(this.inventoryRangeFilter), [
+    makeFilter('Faixa', this.inventoryRangeFilter === null ? 'all' : String(this.inventoryRangeFilter), [
       { value: 'all', label: 'Todas as faixas' },
       ...Array.from({ length: 10 }, (_, index) => ({
         value: String(index + 1),
@@ -555,6 +537,19 @@ export class PreparationScreen {
       { value: 'unknown', label: 'Origem desconhecida' },
     ], (value) => {
       this.inventoryRangeFilter = value === 'all' ? null : value === 'unknown' ? 'unknown' : Number(value);
+      this.render();
+    });
+    const strengthValues = Array.from(new Set(this.campaign.inventory.items.map((item) =>
+      ITEM_DEFINITIONS[item.definitionId]?.bonuses.strength ?? 0,
+    ))).sort((a, b) => a - b);
+    makeFilter('Força', this.inventoryStrengthFilter, [
+      { value: 'all', label: 'Qualquer força' },
+      ...strengthValues.map((value) => ({
+        value: String(value),
+        label: value === 0 ? 'Sem bônus de força' : '+' + value + ' de força',
+      })),
+    ], (value) => {
+      this.inventoryStrengthFilter = value;
       this.render();
     });
     makeFilter('Raridade', this.inventoryRarityFilter, [
@@ -568,27 +563,19 @@ export class PreparationScreen {
       this.inventoryRarityFilter = value as typeof this.inventoryRarityFilter;
       this.render();
     });
-    makeFilter('Organizar por', this.inventorySort, [
-      { value: 'floor-desc', label: 'Faixa: mais recente' },
-      { value: 'floor-asc', label: 'Faixa: mais antiga' },
-      { value: 'rarity-desc', label: 'Raridade: melhores primeiro' },
-      { value: 'rarity-asc', label: 'Raridade: comuns primeiro' },
-    ], (value) => {
-      this.inventorySort = value as typeof this.inventorySort;
-      this.render();
-    });
     const items = document.createElement('div');
     items.style.cssText = 'display:grid;gap:6px;';
     const filteredItems = [...this.campaign.inventory.items]
       .filter((item) => {
         const def = ITEM_DEFINITIONS[item.definitionId];
         if (!def) return false;
-        if ((this.selectedHero.progression?.level ?? 1) < (def.minLevel ?? 1)) return false;
-        if (def.allowedClasses && !def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer')) return false;
-        if (this.inventorySlotFilter !== 'all' && def.slot !== this.inventorySlotFilter) return false;
+        if (this.inventoryView === 'character') {
+          if ((this.selectedHero.progression?.level ?? 1) < (def.minLevel ?? 1)) return false;
+          if (def.allowedClasses && !def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer')) return false;
+        }
         if (this.inventoryRarityFilter !== 'all' && (def.rarity ?? 'common') !== this.inventoryRarityFilter) return false;
-        if (this.inventoryClassFilter !== 'all' && def.allowedClasses && !def.allowedClasses.includes(this.inventoryClassFilter)) return false;
-        if (this.inventoryClassFilter !== 'all' && !def.allowedClasses && def.slot === 'off-hand' && this.inventoryClassFilter === 'archer') return false;
+        const strength = def.bonuses.strength ?? 0;
+        if (this.inventoryStrengthFilter !== 'all' && strength !== Number(this.inventoryStrengthFilter)) return false;
         if (this.inventoryRangeFilter === 'unknown' && item.obtainedAtFloor !== undefined) return false;
         if (typeof this.inventoryRangeFilter === 'number') {
           if (item.obtainedAtFloor === undefined) return false;
@@ -600,12 +587,12 @@ export class PreparationScreen {
       .sort((a, b) => {
         const floorA = a.obtainedAtFloor ?? 0;
         const floorB = b.obtainedAtFloor ?? 0;
+        const strengthA = ITEM_DEFINITIONS[a.definitionId]?.bonuses.strength ?? 0;
+        const strengthB = ITEM_DEFINITIONS[b.definitionId]?.bonuses.strength ?? 0;
         const rarityOrder: Record<string, number> = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
         const rarityA = rarityOrder[ITEM_DEFINITIONS[a.definitionId]?.rarity ?? 'common'] ?? 0;
         const rarityB = rarityOrder[ITEM_DEFINITIONS[b.definitionId]?.rarity ?? 'common'] ?? 0;
-        if (this.inventorySort === 'rarity-desc') return rarityB - rarityA || floorB - floorA;
-        if (this.inventorySort === 'rarity-asc') return rarityA - rarityB || floorB - floorA;
-        return this.inventorySort === 'floor-asc' ? floorA - floorB : floorB - floorA;
+        return floorB - floorA || strengthB - strengthA || rarityB - rarityA;
       });
     items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;';
     for (const item of filteredItems) {
@@ -753,7 +740,7 @@ export class PreparationScreen {
     const inventoryHeader = document.createElement('div');
     inventoryHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;';
     const inventoryWindowTitle = document.createElement('strong');
-    inventoryWindowTitle.textContent = `Inventário · ${this.selectedHero.definition.name} · Nv. ${this.selectedHero.progression?.level ?? 1}`;
+    inventoryWindowTitle.textContent = this.inventoryView === 'catalog' ? 'Catálogo de itens' : `Inventário · ${this.selectedHero.definition.name} · Nv. ${this.selectedHero.progression?.level ?? 1}`;
     const closeInventory = document.createElement('button');
     closeInventory.type = 'button';
     closeInventory.textContent = 'Fechar ✕';
