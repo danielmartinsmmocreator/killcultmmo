@@ -182,49 +182,8 @@ export class PreparationScreen {
 
   private render(): void {
     const page = document.createElement('main');
-    page.className = 'preparation-screen prep-home-v2';
+    page.className = 'preparation-screen';
     page.style.cssText = '';
-    const homeStyles = document.createElement('style');
-    homeStyles.textContent = `
-      .prep-home-v2{--gold:#d8ad68;--gold-light:#f3d18e;--wood:#59391f;--wood-light:#98683b;--stone:#252a2e;--stone-light:#454b50;box-sizing:border-box;width:100%;min-height:100%;margin:0 auto;padding:clamp(12px,1.8vw,26px);color:#f5dfb1;background-color:#201f1c;background-image:linear-gradient(90deg,rgba(0,0,0,.5),transparent 24%,transparent 76%,rgba(0,0,0,.45)),repeating-linear-gradient(0deg,transparent 0 70px,rgba(0,0,0,.2) 71px 74px),repeating-linear-gradient(90deg,#39332a 0 78px,#171a1b 80px 84px,#4a4032 86px 160px),linear-gradient(135deg,#4b4030,#171a1b 70%);font-family:Georgia,'Trebuchet MS',sans-serif}
-      .prep-home-v2 *{box-sizing:border-box}
-      .prep-home-v2 .prep-layout{display:grid;grid-template-columns:minmax(310px,38%) minmax(0,62%);gap:clamp(14px,1.5vw,24px);align-items:start}
-      .prep-home-v2 .prep-menu{display:flex;flex-direction:column;gap:18px;min-width:0}
-      .prep-home-v2 .prep-profile{display:flex;align-items:center;gap:12px;min-height:116px;padding:10px 14px 10px 8px;border:3px ridge #9b7547;border-radius:3px;background:linear-gradient(90deg,#211b16,#49321f 34%,#211a15);box-shadow:inset 0 0 0 2px #171310,0 4px 0 #171310,0 8px 14px #0009;position:relative}
-      .prep-home-v2 .prep-avatar{width:clamp(88px,10vw,132px);height:clamp(88px,10vw,132px);flex:0 0 auto;object-fit:cover;border:4px ridge #b48a51;border-radius:50%;background:#171b20;box-shadow:0 0 0 3px #20160f,0 3px 9px #000}
-      .prep-home-v2 .prep-profile>div{min-width:0}
-      .prep-home-v2 .prep-profile strong{display:block;color:#efc06d;font-family:Georgia,serif;font-size:clamp(1.35rem,2.6vw,2.6rem);line-height:1.05;text-shadow:2px 3px 2px #170d08}
-      .prep-home-v2 .prep-profile [style*="ANDAR MÁXIMO"]{margin-top:8px;line-height:1.6;color:#f4d18d!important;font-size:clamp(.65rem,.9vw,.86rem);font-weight:800;white-space:normal}
-      .prep-home-v2 .prep-menu h2{display:none}
-      .prep-home-v2 .prep-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px;border:3px ridge #92714b;border-radius:3px;background:linear-gradient(145deg,#4c3827,#211a15);box-shadow:inset 0 0 0 3px #17110d,0 5px 10px #0009}
-      .prep-home-v2 .prep-menu-grid button{min-height:49px;padding:8px 5px;border:3px ridge #a57a4b;border-radius:4px;background:linear-gradient(180deg,#93663c 0%,#694326 48%,#472b19 100%);color:#ffe0a0;font-family:Georgia,serif;font-size:clamp(.76rem,1.15vw,1.12rem);font-weight:900;text-transform:uppercase;text-shadow:1px 2px 2px #24140b;box-shadow:inset 0 2px 0 #d6aa70,0 3px 0 #21140c;cursor:pointer}
-      .prep-home-v2 .prep-menu-grid button:hover{filter:brightness(1.16)}
-      .prep-home-v2 .prep-expedition{order:0;width:100%;min-height:82px;padding:12px;border:4px ridge #bd8c4e;border-radius:3px;background:linear-gradient(180deg,#a94a38,#7a241f 55%,#4b1719);color:#ffe2a0;font-family:Georgia,serif;font-size:clamp(1.45rem,2.6vw,2.45rem);font-weight:1000;letter-spacing:.04em;text-shadow:2px 3px 2px #370d10;box-shadow:inset 0 0 0 3px #471719,0 5px 0 #20110f,0 8px 15px #0009;cursor:pointer}
-      .prep-home-v2 .prep-expedition:disabled{opacity:.5;cursor:not-allowed}
-      .prep-home-v2 .prep-skip-range{padding:14px;border:4px ridge #9b7547;border-radius:3px;background:linear-gradient(145deg,#29313a,#171d24);box-shadow:inset 0 0 0 3px #10151b,0 5px 12px #000a;text-align:center}
-      .prep-home-v2 .prep-skip-range>strong{display:block;color:#efc77f;font-family:Georgia,serif;font-size:1.25rem;letter-spacing:.05em}
-      .prep-home-v2 .prep-skip-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0;color:#f6d28d;font-weight:900}
-      .prep-home-v2 .prep-skip-controls button,.prep-home-v2 .prep-skip-confirm{border:2px ridge #a47a4a;border-radius:3px;background:linear-gradient(#8b623b,#4b301e);color:#ffe4ad;font-weight:900;padding:7px 12px}
-      .prep-home-v2 .prep-skip-confirm{width:100%;margin-top:4px;font-family:Georgia,serif}
-      .prep-home-v2 .prep-right{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
-      .prep-home-v2 .prep-board{padding:10px;border:4px ridge #82705a;border-radius:3px;background:linear-gradient(145deg,#252a2f,#11161c);box-shadow:inset 0 0 0 3px #0b1015,0 6px 18px #000c}
-      .prep-home-v2 .prep-board-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-      .prep-home-v2 .prep-board-grid>button{min-width:0;aspect-ratio:1;border:3px ridge #555d63!important;border-radius:2px!important;background:linear-gradient(145deg,#41484e,#292f35 48%,#1d242b)!important;box-shadow:inset 0 0 0 2px #171d22,0 2px 3px #0009}
-      .prep-home-v2 .prep-board-grid>button.prep-board-selected{border-color:#f5c64c!important;box-shadow:inset 0 0 0 2px #9a702b,0 0 10px #f5c64caa}
-      .prep-home-v2 .prep-board-grid>button img{max-width:92%!important;max-height:92%!important;object-fit:contain}
-      .prep-home-v2 .prep-heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;min-width:0}
-      .prep-home-v2 .prep-hero{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:6px;border:4px ridge #92704b!important;border-radius:3px;background:linear-gradient(155deg,#493321,#211b17 65%,#17191c);box-shadow:inset 0 0 0 2px #17110d,0 4px 10px #000b}
-      .prep-home-v2 .prep-hero img{width:100%;height:clamp(112px,13vw,180px);object-fit:cover;object-position:center top;border:2px solid #6e563b;border-radius:2px;background:#10151b;cursor:pointer}
-      .prep-home-v2 .prep-hero-title{min-height:48px;padding:6px 1px;color:#f3d49b;text-align:center;font-family:Georgia,serif;font-size:clamp(.67rem,.98vw,.95rem);font-weight:900;line-height:1.25;text-shadow:1px 2px 2px #1a0e07}
-      .prep-home-v2 .prep-hero-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:auto}
-      .prep-home-v2 .prep-hero-actions button{width:100%;min-width:0;padding:6px 3px!important;border:2px ridge #a17a4c!important;border-radius:2px!important;background:linear-gradient(#805b38,#4b301e)!important;color:#f8dfb1!important;font-family:Georgia,serif;font-size:clamp(.62rem,.83vw,.82rem);font-weight:800;white-space:normal}
-      .prep-home-v2 .prep-hero-actions button:disabled{opacity:.4}
-      .prep-home-v2 .prep-footer{display:none}
-      .prep-home-v2 .prep-gm-crown{align-self:flex-start}
-      @media(max-width:850px){.prep-home-v2 .prep-layout{grid-template-columns:minmax(0,1fr)}.prep-home-v2 .prep-right{order:2}.prep-home-v2 .prep-menu{order:1}.prep-home-v2 .prep-hero img{height:clamp(100px,20vw,155px)}}
-      @media(max-width:520px){.prep-home-v2{padding:7px}.prep-home-v2 .prep-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}.prep-home-v2 .prep-board{padding:5px}.prep-home-v2 .prep-board-grid{gap:3px}.prep-home-v2 .prep-profile{gap:9px;min-height:86px}.prep-home-v2 .prep-avatar{width:72px;height:72px}}
-    `;
-    page.append(homeStyles);
     const eyebrow = document.createElement('p');
     eyebrow.textContent = 'KILL CULT MMO · BASE DE OPERAÇÕES';
     eyebrow.style.cssText = 'color:#a78bfa;font-weight:800;letter-spacing:.16em;font-size:.75rem;margin:0 0 8px;';
@@ -273,7 +232,7 @@ export class PreparationScreen {
     settings.addEventListener('click',()=>settingsModal.hidden=false);
     settingsCard.append(settingsTitle,settingsHint,customizeProfile,cosmeticTitle,cosmeticHint,iconGrid,signOut,closeSettings);
     settingsModal.append(settingsCard);profileInfo.append(playerName,levelLine,settings);profile.append(avatar,profileInfo);
-    page.append(settingsModal);
+    page.append(profile,settingsModal);
 
     const devPanel = document.createElement('section');
     devPanel.hidden = true;
@@ -450,7 +409,7 @@ export class PreparationScreen {
     skipControls.append(previousRange, rangeLabel, nextRange, skipCost);
     skipRange.append(skipTitle, skipControls, skipConfirm);
     updateSkipControls();
-    left.append(profile, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
+    left.append(gameTitle, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
 
     const right = document.createElement('div');
     right.className='prep-right'; right.style.cssText='';
@@ -861,7 +820,6 @@ export class PreparationScreen {
     });
     footer.append(summary, warning);
     left.insertBefore(start, skipRange);
-    left.append(footer);
     this.root.replaceChildren(page);
     // Recriar a tela após equipar/vender mantém o inventário aberto até o jogador fechá-lo.
     if (this.inventoryOpen) inventoryWindow.style.display = 'flex';
