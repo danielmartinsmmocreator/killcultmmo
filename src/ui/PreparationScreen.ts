@@ -11,8 +11,7 @@ import mageSprite from '../assets/sprites/mage.png';
 import clericSprite from '../assets/sprites/cleric.png';
 const PORTRAITS = import.meta.glob('../assets/portraits/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PLAYER_ICONS = import.meta.glob('../assets/icons/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-import itemAtlasTier1 from '../assets/sprites/items/item-atlas-faixa-1.png';
-import itemAtlasTier2Plus from '../assets/sprites/items/item-atlas-faixa-2.png';
+const ITEM_ATLASES = import.meta.glob('../assets/sprites/items/item-atlas-faixa-*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 function itemSpriteIndex(name: string, slot: EquipmentSlot): number {
   const value = name.toLocaleLowerCase('pt-BR');
@@ -628,9 +627,9 @@ export class PreparationScreen {
         const spriteX = (iconIndex % 4) * 64;
         const spriteY = Math.floor(iconIndex / 4) * 64;
         const itemTier = Math.max(1, Math.min(9, Math.floor(((def.minLevel ?? 1) - 1) / 10) + 1));
-        const itemAtlas = itemTier === 1 ? itemAtlasTier1 : itemAtlasTier2Plus;
-        const tierHue = [0, 0, 35, 300, 120, 22, 175, 140, 260][itemTier - 1];
-        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + itemAtlas + '");background-repeat:no-repeat;background-size:256px 256px;background-position:' + (-spriteX) + 'px ' + (-spriteY) + 'px;image-rendering:pixelated;filter:hue-rotate(' + tierHue + 'deg) saturate(1.18) brightness(1.12);';
+        const itemAtlasPath = '../assets/sprites/items/item-atlas-faixa-' + itemTier + '.png';
+        const itemAtlas = ITEM_ATLASES[itemAtlasPath] ?? ITEM_ATLASES['../assets/sprites/items/item-atlas-faixa-2.png'] ?? ITEM_ATLASES['../assets/sprites/items/item-atlas-faixa-1.png'];
+        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + itemAtlas + '");background-repeat:no-repeat;background-size:256px 256px;background-position:' + (-spriteX) + 'px ' + (-spriteY) + 'px;image-rendering:pixelated;filter:saturate(1.08) brightness(1.06);';
         iconFrame.append(sprite);
       } else {
         const glyph = document.createElement('span');
