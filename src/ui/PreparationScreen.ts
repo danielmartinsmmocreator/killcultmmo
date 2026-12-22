@@ -11,7 +11,8 @@ import mageSprite from '../assets/sprites/mage.png';
 import clericSprite from '../assets/sprites/cleric.png';
 const PORTRAITS = import.meta.glob('../assets/portraits/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PLAYER_ICONS = import.meta.glob('../assets/icons/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-import itemAtlasUrl from '../assets/sprites/items/item-atlas-faixa-1.png';
+import itemAtlasTier1 from '../assets/sprites/items/item-atlas-faixa-1.png';
+import itemAtlasTier2Plus from '../assets/sprites/items/item-atlas-faixa-2.svg';
 
 function itemSpriteIndex(name: string, slot: EquipmentSlot): number {
   const value = name.toLocaleLowerCase('pt-BR');
@@ -626,7 +627,10 @@ export class PreparationScreen {
         const sprite = document.createElement('span');
         const spriteX = (iconIndex % 4) * 64;
         const spriteY = Math.floor(iconIndex / 4) * 64;
-        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + itemAtlasUrl + '");background-repeat:no-repeat;background-size:256px 256px;background-position:' + (-spriteX) + 'px ' + (-spriteY) + 'px;image-rendering:pixelated;';
+        const itemTier = Math.max(1, Math.min(9, Math.floor(((def.minLevel ?? 1) - 1) / 10) + 1));
+        const itemAtlas = itemTier === 1 ? itemAtlasTier1 : itemAtlasTier2Plus;
+        const tierHue = [0, 0, 35, 300, 120, 22, 175, 140, 260][itemTier - 1];
+        sprite.style.cssText = 'display:block;width:64px;height:64px;background-image:url("' + itemAtlas + '");background-repeat:no-repeat;background-size:256px 256px;background-position:' + (-spriteX) + 'px ' + (-spriteY) + 'px;image-rendering:pixelated;filter:hue-rotate(' + tierHue + 'deg) saturate(1.18) brightness(1.12);';
         iconFrame.append(sprite);
       } else {
         const glyph = document.createElement('span');
