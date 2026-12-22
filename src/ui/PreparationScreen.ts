@@ -89,8 +89,8 @@ export class PreparationScreen {
   private inventoryOpen = false;
   private inventoryView: 'character' | 'catalog' = 'character';
   private inventoryRangeFilter: number | null | 'unknown' = null;
-  private inventoryStrengthFilter = 'all';
   private inventoryRarityFilter: 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' = 'all';
+  private inventorySort: 'strength-desc' | 'strength-asc' | 'floor-desc' | 'floor-asc' | 'rarity-desc' | 'rarity-asc' = 'strength-desc';
   private devPanelOpen = false;
 
   constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void) {
@@ -539,19 +539,6 @@ export class PreparationScreen {
       this.inventoryRangeFilter = value === 'all' ? null : value === 'unknown' ? 'unknown' : Number(value);
       this.render();
     });
-    const strengthValues = Array.from(new Set(this.campaign.inventory.items.map((item) =>
-      ITEM_DEFINITIONS[item.definitionId]?.bonuses.strength ?? 0,
-    ))).sort((a, b) => a - b);
-    makeFilter('Força', this.inventoryStrengthFilter, [
-      { value: 'all', label: 'Qualquer força' },
-      ...strengthValues.map((value) => ({
-        value: String(value),
-        label: value === 0 ? 'Sem bônus de força' : '+' + value + ' de força',
-      })),
-    ], (value) => {
-      this.inventoryStrengthFilter = value;
-      this.render();
-    });
     makeFilter('Raridade', this.inventoryRarityFilter, [
       { value: 'all', label: 'Todas as raridades' },
       { value: 'common', label: 'Comum' },
@@ -561,6 +548,17 @@ export class PreparationScreen {
       { value: 'mythic', label: 'Mítico' },
     ], (value) => {
       this.inventoryRarityFilter = value as typeof this.inventoryRarityFilter;
+      this.render();
+    });
+    makeFilter('Organizar por', this.inventorySort, [
+      { value: 'strength-desc', label: 'Força · maior primeiro' },
+      { value: 'strength-asc', label: 'Força · menor primeiro' },
+      { value: 'floor-desc', label: 'Faixa · mais alta primeiro' },
+      { value: 'floor-asc', label: 'Faixa · mais baixa primeiro' },
+      { value: 'rarity-desc', label: 'Raridade · maior primeiro' },
+      { value: 'rarity-asc', label: 'Raridade · menor primeiro' },
+    ], (value) => {
+      this.inventorySort = value as typeof this.inventorySort;
       this.render();
     });
     const items = document.createElement('div');
@@ -574,8 +572,6 @@ export class PreparationScreen {
           if (def.allowedClasses && !def.allowedClasses.includes(this.selectedHero.definition.id as 'warrior'|'assassin'|'mage'|'cleric'|'archer')) return false;
         }
         if (this.inventoryRarityFilter !== 'all' && (def.rarity ?? 'common') !== this.inventoryRarityFilter) return false;
-        const strength = def.bonuses.strength ?? 0;
-        if (this.inventoryStrengthFilter !== 'all' && strength !== Number(this.inventoryStrengthFilter)) return false;
         if (this.inventoryRangeFilter === 'unknown' && item.obtainedAtFloor !== undefined) return false;
         if (typeof this.inventoryRangeFilter === 'number') {
           if (item.obtainedAtFloor === undefined) return false;
@@ -592,7 +588,14 @@ export class PreparationScreen {
         const rarityOrder: Record<string, number> = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
         const rarityA = rarityOrder[ITEM_DEFINITIONS[a.definitionId]?.rarity ?? 'common'] ?? 0;
         const rarityB = rarityOrder[ITEM_DEFINITIONS[b.definitionId]?.rarity ?? 'common'] ?? 0;
-        return floorB - floorA || strengthB - strengthA || rarityB - rarityA;
+        switch (this.inventorySort) {
+          case 'strength-desc': return strengthB - strengthA || floorB - floorA || rarityB - rarityA;
+          case 'strength-asc': return strengthA - strengthB || floorB - floorA || rarityB - rarityA;
+          case 'floor-desc': return floorB - floorA || strengthB - strengthA || rarityB - rarityA;
+          case 'floor-asc': return floorA - floorB || strengthB - strengthA || rarityB - rarityA;
+          case 'rarity-desc': return rarityB - rarityA || floorB - floorA || strengthB - strengthA;
+          case 'rarity-asc': return rarityA - rarityB || floorB - floorA || strengthB - strengthA;
+        }
       });
     items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;';
     for (const item of filteredItems) {
