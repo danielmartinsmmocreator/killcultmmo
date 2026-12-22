@@ -674,7 +674,29 @@ export class PreparationScreen {
         addDetail('Classe', def.allowedClasses?.map((id) => ({ warrior: 'Guerreiro', assassin: 'Assassino', mage: 'Mago', cleric: 'Clérigo', archer: 'Arqueiro' }[id])).join(', ') ?? 'Todas');
         addDetail('Nível mínimo', String(def.minLevel ?? 1));
         for (const [key, amount] of Object.entries(def.bonuses)) {
-          addDetail(key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa', '+' + amount);
+          const label = key === 'strength' ? 'Força' : key === 'vitality' ? 'Vitalidade' : 'Defesa';
+          if (key === 'strength' && this.inventoryView === 'character') {
+            const equippedInstanceId = this.selectedHero.equipment?.[def.slot];
+            const equippedDefinitionId = equippedInstanceId
+              ? this.campaign.inventory.definitionOf(equippedInstanceId)
+              : undefined;
+            const equippedStrength = equippedDefinitionId
+              ? ITEM_DEFINITIONS[equippedDefinitionId]?.bonuses.strength ?? 0
+              : 0;
+            const difference = amount - equippedStrength;
+            const comparison = document.createElement('div');
+            comparison.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #334155;border-radius:7px;background:#0f172a;';
+            const comparisonLabel = document.createElement('span');
+            comparisonLabel.textContent = label;
+            comparisonLabel.style.cssText = 'color:#94a3b8;font-size:.82rem;';
+            const comparisonValue = document.createElement('strong');
+            comparisonValue.textContent = '+' + amount + ' (' + (difference > 0 ? '+' : '') + difference + ')';
+            comparisonValue.style.cssText = 'font-size:.82rem;text-align:right;color:' + (difference > 0 ? '#4ade80' : difference < 0 ? '#f87171' : '#cbd5e1') + ';';
+            comparison.append(comparisonLabel, comparisonValue);
+            detailStats.append(comparison);
+          } else {
+            addDetail(label, '+' + amount);
+          }
         }
         if (def.defensePercent) addDetail('Defesa especial', '+' + def.defensePercent + '%');
         if (def.lifestealPercent) addDetail('Vampirismo', def.lifestealPercent + '%');
