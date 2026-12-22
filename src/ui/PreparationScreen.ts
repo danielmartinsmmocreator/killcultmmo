@@ -719,7 +719,7 @@ export class PreparationScreen {
         close.textContent = 'Fechar';
         close.style.cssText = STYLE.button + 'width:100%;';
         close.addEventListener('click', () => detailModal.remove());
-        actionRow.append(equip, sell);
+        actionRow.append(sell);
         detailCard.append(detailHeader, detailStats, actionRow, close);
         detailModal.append(detailCard);
         detailModal.addEventListener('click', (event) => { if (event.target === detailModal) detailModal.remove(); });
