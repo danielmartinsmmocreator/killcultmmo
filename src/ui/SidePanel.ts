@@ -545,12 +545,15 @@ export class SidePanel {
     eyebrow.style.cssText = 'margin:0 0 6px;color:#e5bd70;font-size:10px;font-weight:900;letter-spacing:.16em;text-align:center;';
     const heading = el('h2', undefined, 'Mercador Errante');
     heading.style.cssText = 'margin:0;text-align:center;color:#ffe39a;font-size:clamp(22px,4vw,30px);text-shadow:2px 2px #21160c;';
-    const intro = el('p', undefined, 'Um viajante misterioso oferece mercadorias para ajudar sua equipe. Tudo o que comprar vale somente até o fim desta expedição.');
+    const introText = this.cooperativeMode
+      ? 'Um viajante misterioso oferece mercadorias para o grupo. As compras são compartilhadas, descontadas do ouro coletivo e decididas pelo líder.'
+      : 'Um viajante misterioso oferece mercadorias para ajudar sua equipe. Tudo o que comprar vale somente até o fim desta expedição.';
+    const intro = el('p', undefined, introText);
     intro.style.cssText = 'max-width:460px;margin:10px auto 14px;text-align:center;color:#ead9ba;line-height:1.5;font-size:13px;';
     const wallet = el('div', undefined, 'Seu ouro: ' + this.campaign.gold.toLocaleString('pt-BR'));
     wallet.style.cssText = 'margin:0 auto 16px;width:max-content;padding:7px 13px;border:1px solid #a87932;background:#21160d;color:#ffe08a;font-weight:900;';
     const grid = el('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;';
     const services: { id: MerchantService; title: string; description: string; bought?: boolean }[] = [
       { id: 'heal', title: 'Cura completa', description: 'Restaura 100% do PV de todos os heróis da expedição.' },
       { id: 'damage', title: 'Elixir de fúria', description: '+20% de dano causado até o fim da expedição.', bought: this.campaign.hasPurchasedMerchantBuff('damage') },
@@ -588,7 +591,7 @@ export class SidePanel {
     const waitingForLeader = this.cooperativeMode && !this.cooperativeLeader;
     continueButton.disabled = waitingForLeader;
     if (waitingForLeader) continueButton.textContent = 'Aguardando o líder do grupo...';
-    continueButton.style.cssText = 'display:block;width:100%;margin-top:15px;padding:12px;border:2px solid #e3bd72;background:linear-gradient(#98713a,#64451f);color:#fff1c7;font-weight:900;cursor:pointer;';
+    continueButton.style.cssText = 'display:block;width:100%;margin-top:15px;padding:12px;border:2px solid #e3bd72;background:' + (waitingForLeader ? '#514332' : 'linear-gradient(#98713a,#64451f)') + ';color:#fff1c7;font-weight:900;cursor:' + (waitingForLeader ? 'not-allowed' : 'pointer') + ';';
     continueButton.addEventListener('click', () => {
       if (this.cooperativeMode && !this.cooperativeLeader) return;
       this.campaign.continueAfterMerchant();
