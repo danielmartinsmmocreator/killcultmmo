@@ -124,7 +124,7 @@ export class SidePanel {
 
   private readonly heroesEl = el('div', 'unit-list');
   private readonly monstersEl = el('div', 'unit-list');
-  private readonly logEl = el('ol', 'log');
+  private readonly logEl = el('ol', 'log wood-scroll');
   private readonly passButton = el('button', 'btn-pass', 'Passar a vez');
   private readonly attackButton = el('button', 'btn-attack', 'Atacar');
   private readonly devSettingsButton = el('button', 'btn-dev-settings', '👑');
