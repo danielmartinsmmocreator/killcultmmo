@@ -191,7 +191,7 @@ export class SidePanel {
     this.bannerEl.hidden = true;
     this.telegraphBox.hidden = true;
     this.devPanel.hidden = true;
-    this.devPanel.style.cssText = 'position:absolute;top:48px;right:8px;z-index:21;width:min(300px,calc(100% - 16px));box-sizing:border-box;padding:12px;margin:0;background:rgba(17,24,39,.97);border:1px solid #a78bfa;border-radius:8px;color:#f8fafc;display:none;max-height:70%;overflow:auto;box-shadow:0 8px 24px #000b;';
+    this.devPanel.style.cssText = 'position:absolute;top:48px;right:8px;z-index:21;width:min(300px,calc(100% - 16px));box-sizing:border-box;padding:12px;margin:0;background:rgba(17,24,39,.97);border:1px solid #a78bfa;border-radius:8px;color:#f8fafc;display:none;max-height:70%;overflow:hidden;box-shadow:0 8px 24px #000b;';
     this.devSettingsButton.type = 'button';
     this.devSettingsButton.title = 'Ferramentas de Game Master';
     this.devSettingsButton.setAttribute('aria-label', 'Abrir ferramentas de Game Master');
@@ -392,7 +392,7 @@ export class SidePanel {
       this.attributesModal.addEventListener(eventName, (event) => event.stopPropagation());
     }
     const dialog = el('div', 'attributes-modal__dialog');
-    dialog.style.cssText = 'position:relative;z-index:1;pointer-events:auto;touch-action:pan-y;width:min(560px,100%);max-height:88dvh;overflow:auto;padding:12px;background:#0f172a;border:1px solid #8b5cf6;box-shadow:0 20px 70px #000a;';
+    dialog.style.cssText = 'position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;width:min(560px,100%);max-height:none;overflow:hidden;padding:clamp(8px,1vw,12px);background:#0f172a;border:1px solid #8b5cf6;box-shadow:0 20px 70px #000a;';
     for (const eventName of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick', 'contextmenu']) {
       dialog.addEventListener(eventName, (event) => event.stopPropagation());
     }
@@ -570,8 +570,8 @@ export class SidePanel {
     const center = el('div');
     center.style.cssText =
       'grid-column:2;grid-row:1;display:flex;flex-direction:column;' +
-      'align-items:center;justify-content:center;gap:14px;' +
-      'padding:clamp(12px,2vw,24px);overflow:auto;';
+      'align-items:center;justify-content:center;gap:clamp(6px,1.5vh,14px);' +
+      'padding:clamp(8px,1.5vw,24px);overflow:hidden;';
 
     const goldBtn =
       'width:min(340px,90%);padding:13px 18px;border:2px solid #c9a24a;border-radius:4px;' +
@@ -621,7 +621,7 @@ export class SidePanel {
     // FASE 2: loja
     const shopPanel = el('section');
     shopPanel.style.cssText =
-      'width:min(640px,96%);max-height:min(72vh,620px);overflow:auto;box-sizing:border-box;' +
+      'width:min(640px,96%);max-height:none;overflow:hidden;box-sizing:border-box;' +
       'padding:clamp(12px,2.5vw,20px);' +
       'background:linear-gradient(180deg,#3d2a18 0%,#24180f 40%,#1a120c 100%);' +
       'border:3px solid #c59b55;' +
