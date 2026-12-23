@@ -346,7 +346,7 @@ export class CooperativeBattleRuntime {
 
       // Andares comuns avançam automaticamente; nos marcos de extração, o grupo decide continuar.
       if (campaign.status === 'floor-cleared' && !campaign.canExtract) {
-        if (campaign.advance()) await this.publishFloorTransition(campaign.floorNumber);
+        if (campaign.advance(client.isLeader)) await this.publishFloorTransition(campaign.floorNumber);
       }
       const latest = client.session;
       this.updateStatus(latest);
