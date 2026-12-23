@@ -413,7 +413,7 @@ export class PreparationScreen {
       }
     });
 
-    for (const label of ['Multiplayer', 'Itens', 'Mercado Global', 'Eventos', 'Configuração']) {
+    for (const label of ['Multiplayer', 'Bestiário', 'Itens', 'Mercado Global', 'Eventos', 'Configuração']) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
