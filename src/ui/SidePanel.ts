@@ -1,4 +1,5 @@
-import type { Campaign, CampaignStatus } from '../game/core/Campaign';
+import type { Campaign, CampaignStatus, MerchantService } from '../game/core/Campaign';
+import { MERCHANT_SERVICE_PRICES } from '../game/core/Campaign';
 import type { CooperativeBattleAction, GameState } from '../game/core/GameState';
 import type { BattlePhase, EncounterType, Unit } from '../game/types';
 import { xpRequiredForNextLevel } from '../game/core/progression';
@@ -78,6 +79,7 @@ export class SidePanel {
   private readonly characterStatsBox = el('section', 'character-stats');
   private readonly attributesButton = el('button', 'btn-open-attributes', 'Atributos');
   private readonly attributesModal = el('div', 'attributes-modal');
+  private readonly merchantModal = el('div', 'merchant-modal');
   private attributesOpen = false;
   private pendingAttributeBatch: number | null = null;
   private readonly specialConfirmModal = el('div', 'special-confirm-modal');
@@ -248,7 +250,9 @@ export class SidePanel {
       this.devPanel,
     );
 
-    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal);
+    this.merchantModal.hidden = true;
+    this.merchantModal.style.cssText = 'position:fixed;inset:0;z-index:5000;display:none;place-items:center;box-sizing:border-box;padding:16px;background:rgba(7,8,12,.9);';
+    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.merchantModal);
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
@@ -276,6 +280,7 @@ export class SidePanel {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.boardActions.remove();
+    this.merchantModal.remove();
     this.devSettingsButton.remove();
     this.devPanel.remove();
   }
@@ -447,7 +452,7 @@ export class SidePanel {
         }
       }, 1200);
     }
-    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true);
+    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true) && !this.campaign.hasPendingMerchant;
     const floor = this.campaign.floorNumber;
     this.goldEl.textContent = `🪙 Ouro: ${this.campaign.gold}`;
 
@@ -473,7 +478,9 @@ export class SidePanel {
     if (this.cooperativeMode && status === 'floor-cleared') this.advanceButton.textContent = this.cooperativeLeader ? 'Continuar para o próximo andar' : 'Aguardando o líder avançar';
     this.boardActions.hidden = this.advanceButton.hidden && this.extractButton.hidden;
     this.retreatButton.hidden = this.cooperativeMode || status === 'defeated' || status === 'completed';
+    this.retreatButton.disabled = this.campaign.hasPendingMerchant;
     this.renderTelegraphs();
+    this.renderMerchant();
 
     const selected = this.state.selectedUnit;
     const targeting = this.state.targeting;
@@ -518,6 +525,71 @@ export class SidePanel {
     });
     this.logEl.replaceChildren(...items);
     this.logEl.scrollTop = this.logEl.scrollHeight;
+  }
+
+  /** Tela de compra do Mercador Errante; bloqueia o tabuleiro até o jogador continuar. */
+  private renderMerchant(): void {
+    if (!this.campaign.hasPendingMerchant) {
+      this.merchantModal.hidden = true;
+      this.merchantModal.style.display = 'none';
+      this.merchantModal.replaceChildren();
+      return;
+    }
+
+    this.merchantModal.hidden = false;
+    this.merchantModal.style.display = 'grid';
+    const dialog = el('section', 'merchant-dialog');
+    dialog.style.cssText = 'width:min(560px,100%);max-height:min(88dvh,760px);overflow:auto;box-sizing:border-box;padding:22px;background:linear-gradient(180deg,#493522,#21170f);border:3px solid #c59b55;box-shadow:inset 0 0 0 2px #21170f,0 16px 48px #000c;color:#f5e8cf;font-family:Arial,sans-serif;';
+    const eyebrow = el('p', undefined, 'ENCONTRO ALEATÓRIO · 5% DE CHANCE');
+    eyebrow.style.cssText = 'margin:0 0 6px;color:#e5bd70;font-size:10px;font-weight:900;letter-spacing:.16em;text-align:center;';
+    const heading = el('h2', undefined, 'Mercador Errante');
+    heading.style.cssText = 'margin:0;text-align:center;color:#ffe39a;font-size:clamp(22px,4vw,30px);text-shadow:2px 2px #21160c;';
+    const intro = el('p', undefined, 'Um viajante misterioso oferece mercadorias para ajudar sua equipe. Tudo o que comprar vale somente até o fim desta expedição.');
+    intro.style.cssText = 'max-width:460px;margin:10px auto 14px;text-align:center;color:#ead9ba;line-height:1.5;font-size:13px;';
+    const wallet = el('div', undefined, 'Seu ouro: ' + this.campaign.gold.toLocaleString('pt-BR'));
+    wallet.style.cssText = 'margin:0 auto 16px;width:max-content;padding:7px 13px;border:1px solid #a87932;background:#21160d;color:#ffe08a;font-weight:900;';
+    const grid = el('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;';
+    const services: { id: MerchantService; title: string; description: string; bought?: boolean }[] = [
+      { id: 'heal', title: 'Cura completa', description: 'Restaura 100% do PV de todos os heróis da expedição.' },
+      { id: 'damage', title: 'Elixir de fúria', description: '+20% de dano causado até o fim da expedição.', bought: this.campaign.hasPurchasedMerchantBuff('damage') },
+      { id: 'defense', title: 'Elixir de proteção', description: '+20% de redução de dano recebido até o fim da expedição.', bought: this.campaign.hasPurchasedMerchantBuff('defense') },
+      { id: 'luck', title: 'Elixir da sorte', description: 'Multiplica por 1,3 o ouro recebido e as chances de drop.', bought: this.campaign.hasPurchasedMerchantBuff('luck') },
+    ];
+
+    for (const service of services) {
+      const card = el('article');
+      card.style.cssText = 'display:grid;align-content:start;gap:8px;min-height:142px;padding:12px;background:rgba(20,13,8,.7);border:1px solid #8d693d;';
+      const title = el('strong', undefined, service.title);
+      title.style.cssText = 'color:#ffe09a;font-size:14px;';
+      const description = el('p', undefined, service.description);
+      description.style.cssText = 'margin:0;color:#d8c6a5;font-size:12px;line-height:1.45;';
+      const button = el('button');
+      button.type = 'button';
+      const price = MERCHANT_SERVICE_PRICES[service.id];
+      button.textContent = service.bought ? 'Comprado · ativo' : 'Comprar · ' + price.toLocaleString('pt-BR') + ' ouro';
+      const alreadyHealed = service.id === 'heal' && this.campaign.activeParty.every((hero) => hero.hp >= hero.maxHp);
+      button.disabled = Boolean(service.bought) || alreadyHealed || this.campaign.gold < price;
+      button.style.cssText = 'width:100%;margin-top:auto;padding:9px 7px;border:1px solid #c59b55;background:' +
+        (button.disabled ? '#514332' : 'linear-gradient(#80602e,#50371b)') +
+        ';color:' + (button.disabled ? '#b9aa91' : '#fff0c4') + ';font-weight:900;font-size:11px;cursor:' +
+        (button.disabled ? 'not-allowed' : 'pointer') + ';';
+      button.addEventListener('click', () => {
+        if (this.campaign.buyMerchantService(service.id)) this.render();
+      });
+      card.append(title, description, button);
+      grid.append(card);
+    }
+
+    const continueButton = el('button', undefined, 'Continuar para o próximo andar');
+    continueButton.type = 'button';
+    continueButton.style.cssText = 'display:block;width:100%;margin-top:15px;padding:12px;border:2px solid #e3bd72;background:linear-gradient(#98713a,#64451f);color:#fff1c7;font-weight:900;cursor:pointer;';
+    continueButton.addEventListener('click', () => {
+      this.campaign.continueAfterMerchant();
+      this.render();
+    });
+    dialog.append(eyebrow, heading, intro, wallet, grid, continueButton);
+    this.merchantModal.replaceChildren(dialog);
   }
 
   /** Aviso dos golpes de chefe anunciados (some quando são resolvidos ou cancelados). */
