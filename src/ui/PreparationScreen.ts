@@ -458,7 +458,7 @@ export class PreparationScreen {
     skipControls.append(previousRange, rangeLabel, nextRange, skipCost);
     skipRange.append(skipTitle, skipControls, skipConfirm);
     updateSkipControls();
-    left.append(gameTitle, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
+    left.append(gameTitle, rosterTitle, roster, multiplayerMenu, skipRange, devButton); devButton.className='prep-dev-button';
 
     const right = document.createElement('div');
     right.className='prep-right'; right.style.cssText='';
