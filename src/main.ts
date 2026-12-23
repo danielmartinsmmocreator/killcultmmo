@@ -118,7 +118,7 @@ async function persistInventorySale(instanceId: string): Promise<number> {
 
 function showGuilds(): void {
   if (!campaign || !activeUserId) return;
-  new GuildScreen(panel, campaign, () => showPreparation(), () => showExpeditions(() => showGuilds()));
+  new GuildScreen(panel, campaign, () => showPreparation());
 }
 
 function showExpeditions(onBack: () => void = () => showPreparation()): void {
