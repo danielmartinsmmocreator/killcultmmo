@@ -94,7 +94,7 @@ const MAX_LOG_ENTRIES = 200;
  */
 export class GameState {
   private readonly createBattle: BattleFactory;
-  private readonly specialBonusesFor: (hero: Unit) => { defensePercent: number; lifestealPercent: number; ignoreFirstHitPerEncounter?: boolean };
+  private readonly specialBonusesFor: (hero: Unit) => { defensePercent: number; lifestealPercent: number; damagePercent?: number; ignoreFirstHitPerEncounter?: boolean };
   /** Heróis que já consumiram a proteção do Olho de Medusa neste encontro. */
   private readonly medusaProtectionUsed = new Set<string>();
   /** Todas as unidades da batalha, inclusive as derrotadas (hp <= 0). */
@@ -135,7 +135,7 @@ export class GameState {
 
   constructor(
     createBattle: BattleFactory = createInitialBattle,
-    specialBonusesFor: (hero: Unit) => { defensePercent: number; lifestealPercent: number; ignoreFirstHitPerEncounter?: boolean } = () => ({ defensePercent: 0, lifestealPercent: 0 }),
+    specialBonusesFor: (hero: Unit) => { defensePercent: number; lifestealPercent: number; damagePercent?: number; ignoreFirstHitPerEncounter?: boolean } = () => ({ defensePercent: 0, lifestealPercent: 0 }),
     onProgressionEvent?: (event: ProgressionPersistenceEvent) => void,
   ) {
     this.createBattle = createBattle;
@@ -942,6 +942,11 @@ export class GameState {
 
   // ---------- Observadores ----------
 
+  /** Notifica a cena e aos observadores quando a campanha altera bônus fora de um turno. */
+  notifyExternalStateChange(): void {
+    this.emit('sync');
+  }
+
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => {
@@ -1367,10 +1372,12 @@ export class GameState {
       this.addLog(`O Olho de Medusa anulou o primeiro golpe recebido por ${target.definition.name} nesta fase.`, 'ability');
       return;
     }
-    const afterPercent = ignoreMitigation ? amount : Math.floor(amount * (1 - targetSpecial.defensePercent / 100));
+    const attackerDamagePercent = attacker?.definition.team === 'hero' ? (this.specialBonusesFor(attacker).damagePercent ?? 0) : 0;
+    const attackAmount = attackerDamagePercent > 0 ? Math.floor(amount * (1 + attackerDamagePercent / 100)) : amount;
+    const afterPercent = ignoreMitigation ? attackAmount : Math.floor(attackAmount * (1 - targetSpecial.defensePercent / 100));
     const effectiveAmount = target.definition.team === 'hero'
-      ? (ignoreMitigation ? amount : Math.max(1, afterPercent - defense))
-      : amount;
+      ? (ignoreMitigation ? attackAmount : Math.max(1, afterPercent - defense))
+      : attackAmount;
     target.hp = Math.max(0, target.hp - effectiveAmount);
     const killed = target.hp === 0;
 
