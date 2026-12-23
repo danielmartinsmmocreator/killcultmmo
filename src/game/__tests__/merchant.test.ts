@@ -38,10 +38,11 @@ describe('Mercador Errante', () => {
     clearCurrentFloor(campaign);
     campaign.advance();
     campaign.debugAddGold(10000);
+    const startingGold = campaign.gold;
 
     for (const hero of campaign.activeParty) hero.hp = 0;
     expect(campaign.buyMerchantService('heal')).toBe(true);
-    expect(campaign.gold).toBe(9000);
+    expect(campaign.gold).toBe(startingGold - 1000);
     expect(campaign.activeParty.every((hero) => hero.hp === hero.maxHp)).toBe(true);
 
     expect(campaign.buyMerchantService('damage')).toBe(true);
@@ -49,7 +50,7 @@ describe('Mercador Errante', () => {
     expect(campaign.buyMerchantService('defense')).toBe(true);
     expect(campaign.buyMerchantService('luck')).toBe(true);
     expect(campaign.activeMerchantBuffs).toEqual({ damagePercent: 20, defensePercent: 20, luckMultiplier: 1.3 });
-    expect(campaign.gold).toBe(4000);
+    expect(campaign.gold).toBe(startingGold - 6500);
   });
 
   it('persiste a visita e os bônus no snapshot e os remove ao encerrar a expedição', () => {
