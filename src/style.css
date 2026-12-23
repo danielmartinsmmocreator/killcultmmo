@@ -1888,7 +1888,14 @@ body { height: 100dvh; min-height: 0; overflow: hidden !important; }
 .guild-screen .guild-chat-messages {
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden !important;
+  overflow-y: auto !important;
+  padding-right: 10px !important;
+}
+.guild-screen section[data-guild-tab='bank']:not([hidden]),
+.guild-screen section[data-guild-tab='history']:not([hidden]) {
+  flex: 1 1 0;
+  overflow-y: auto !important;
+  padding-right: 12px !important;
 }
 .guild-screen .guild-chat-messages > * { min-width: 0; }
 @media (max-width: 760px) {
@@ -1896,4 +1903,62 @@ body { height: 100dvh; min-height: 0; overflow: hidden !important; }
   .guild-screen .guild-tabs { gap: 2px !important; padding: 3px !important; }
   .guild-screen .guild-tabs button { min-height: 26px !important; line-height: 1.3 !important; }
   .guild-screen section { padding: 6px !important; }
+}
+
+
+/* Rolagem temática: madeira e ferragens, reservada às listas longas solicitadas. */
+.wood-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9a7041 #21170f;
+  scrollbar-gutter: stable;
+}
+.wood-scroll::-webkit-scrollbar {
+  width: 18px;
+  height: 18px;
+}
+.wood-scroll::-webkit-scrollbar-track {
+  border: 1px solid #4b3522;
+  border-radius: 7px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 9px, rgba(12,7,3,.28) 10px 11px),
+    linear-gradient(90deg,#24170e,#51351e 35%,#2b1b10 72%,#1b120b);
+  box-shadow: inset 0 0 5px #080604;
+}
+.wood-scroll::-webkit-scrollbar-thumb {
+  min-height: 34px;
+  border: 2px solid #2b1b10;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg,rgba(255,224,154,.22),transparent 24%,rgba(20,10,4,.28) 76%,rgba(255,224,154,.12)),
+    repeating-linear-gradient(0deg,#9a7041 0 8px,#80552f 9px 11px,#a47b4a 12px 18px);
+  box-shadow: inset 0 0 0 1px #c49a60, 0 0 2px #080604;
+}
+.wood-scroll::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(90deg,rgba(255,236,184,.3),transparent 24%,rgba(20,10,4,.2) 76%,rgba(255,236,184,.18)),
+    repeating-linear-gradient(0deg,#b18751 0 8px,#91653a 9px 11px,#b58a55 12px 18px);
+}
+.wood-scroll::-webkit-scrollbar-button:single-button {
+  display: block;
+  height: 20px;
+  border: 1px solid #382514;
+  background: linear-gradient(135deg,#b18a55,#654326 55%,#2b1b10);
+}
+.wood-scroll::-webkit-scrollbar-button:single-button:vertical:decrement {
+  border-radius: 5px 5px 0 0;
+}
+.wood-scroll::-webkit-scrollbar-button:single-button:vertical:increment {
+  border-radius: 0 0 5px 5px;
+}
+.inventory-items-scroll {
+  max-height: min(54dvh,560px);
+}
+.log.wood-scroll {
+  overflow-y: auto !important;
+  padding-right: 10px;
+}
+@media (max-width: 760px) {
+  .wood-scroll::-webkit-scrollbar { width: 14px; }
+  .wood-scroll::-webkit-scrollbar-button:single-button { height: 16px; }
+  .inventory-items-scroll { max-height: min(48dvh,460px); }
 }
