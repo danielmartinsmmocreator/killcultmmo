@@ -267,7 +267,7 @@ export class GuildScreen {
       row.append(meta, body);
       container.append(row);
     }
-    container.scrollTop = container.scrollHeight;
+    // A lista é mantida dentro da área fixa; não há rolagem automática.
   }
 
   private async perform(action: () => Promise<void>, successMessage = 'Operação concluída.'): Promise<void> {
@@ -311,7 +311,7 @@ export class GuildScreen {
       .guild-screen .guild-tabs button { flex:1 1 130px; }
     `;
     page.append(theme);
-    page.style.cssText = `min-height:100dvh;box-sizing:border-box;padding:clamp(14px,3vw,30px);background:linear-gradient(rgba(13,8,9,.68),rgba(13,8,9,.78)),url(${guildBackground}) center center / cover fixed no-repeat;color:#ffe16b;font-family:'Press Start 2P',monospace;display:grid;align-content:start;gap:14px;`;
+    page.style.cssText = `height:100dvh;min-height:0;overflow:hidden;box-sizing:border-box;padding:clamp(8px,1.5vw,18px);background:linear-gradient(rgba(13,8,9,.68),rgba(13,8,9,.78)),url(${guildBackground}) center center / cover fixed no-repeat;color:#ffe16b;font-family:'Press Start 2P',monospace;display:grid;align-content:start;gap:14px;`;
     const header = document.createElement('header');
     header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
     const titleWrap = document.createElement('div');
@@ -474,7 +474,8 @@ export class GuildScreen {
       const chat = this.section('Chat da guilda');
       chat.dataset.guildTab = 'chat';
       const chatMessages = document.createElement('div');
-      chatMessages.style.cssText = 'display:grid;gap:7px;max-height:none;overflow:hidden;padding:4px;';
+      chatMessages.className = 'guild-chat-messages';
+      chatMessages.style.cssText = 'display:grid;gap:7px;min-height:0;overflow:hidden;padding:4px;';
       this.chatMessagesRoot = chatMessages;
       this.renderChatMessages(chatMessages);
       const composer = document.createElement('form');
