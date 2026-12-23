@@ -246,7 +246,7 @@ export class PreparationScreen {
     const devDialogTitle = document.createElement('h2');
     devDialogTitle.style.cssText = 'margin:0 0 10px;font-size:1.1rem;';
     const devDialogHint = document.createElement('p');
-    devDialogHint.style.cssText = 'margin:0 0 10px;color:#cbd5e1;font-size:.85rem;white-space:pre-wrap;max-height:35vh;overflow:auto;';
+    devDialogHint.style.cssText = 'margin:0 0 10px;color:#cbd5e1;font-size:.85rem;white-space:pre-wrap;max-height:22vh;overflow:hidden;';
     const devDialogInput = document.createElement('input');
     devDialogInput.style.cssText = 'box-sizing:border-box;width:100%;padding:10px;border:1px solid #64748b;border-radius:7px;background:#111827;color:white;margin-bottom:12px;';
     const devDialogActions = document.createElement('div');
@@ -741,7 +741,7 @@ export class PreparationScreen {
         detailModal.className = 'prep-modal';
         detailModal.style.cssText = 'position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.84);backdrop-filter:blur(4px);';
         const detailCard = document.createElement('section');
-        detailCard.style.cssText = 'width:min(420px,100%);max-height:88dvh;overflow:auto;padding:18px;border:1px solid ' + rarityColors[rarity] + ';border-radius:12px;background:linear-gradient(160deg,#1e293b,#0b1220);color:#f8fafc;box-shadow:0 20px 70px #000b;';
+        detailCard.style.cssText = 'width:min(420px,100%);max-height:none;overflow:hidden;padding:clamp(8px,1.5vw,18px);border:1px solid ' + rarityColors[rarity] + ';border-radius:12px;background:linear-gradient(160deg,#1e293b,#0b1220);color:#f8fafc;box-shadow:0 20px 70px #000b;';
         const detailHeader = document.createElement('div');
         detailHeader.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:14px;';
         const largeIcon = iconFrame.cloneNode(true) as HTMLElement;
@@ -864,9 +864,9 @@ export class PreparationScreen {
     inventoryButton.style.cssText = 'width:100%;padding:13px;border:1px solid #8b5cf6;border-radius:8px;background:#2b2341;color:#f5f3ff;font-weight:800;cursor:pointer;';
     const inventoryWindow = document.createElement('div');
     inventoryWindow.className = 'inventory-window';
-    inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
+    inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;overflow:hidden;padding:12px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
     const inventoryDialog = document.createElement('div');
-    inventoryDialog.style.cssText = 'width:min(760px,100%);flex:0 0 auto;overflow:visible;margin:auto 0;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
+    inventoryDialog.style.cssText = 'width:min(760px,100%);max-height:calc(100dvh - 24px);flex:0 1 auto;overflow:hidden;margin:auto;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
     const inventoryHeader = document.createElement('div');
     inventoryHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;';
     const inventoryWindowTitle = document.createElement('strong');
