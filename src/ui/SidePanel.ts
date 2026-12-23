@@ -1,5 +1,5 @@
 import type { Campaign, CampaignStatus, MerchantService } from '../game/core/Campaign';
-import { MERCHANT_SERVICE_PRICES } from '../game/core/Campaign';
+import { MERCHANT_ENCOUNTER_CHANCE, MERCHANT_SERVICE_PRICES } from '../game/core/Campaign';
 import type { CooperativeBattleAction, GameState } from '../game/core/GameState';
 import type { BattlePhase, EncounterType, Unit } from '../game/types';
 import { xpRequiredForNextLevel } from '../game/core/progression';
@@ -541,7 +541,7 @@ export class SidePanel {
     this.merchantModal.style.display = 'grid';
     const dialog = el('section', 'merchant-dialog');
     dialog.style.cssText = 'width:min(560px,100%);max-height:min(88dvh,760px);overflow:auto;box-sizing:border-box;padding:22px;background:linear-gradient(180deg,#493522,#21170f);border:3px solid #c59b55;box-shadow:inset 0 0 0 2px #21170f,0 16px 48px #000c;color:#f5e8cf;font-family:Arial,sans-serif;';
-    const eyebrow = el('p', undefined, 'ENCONTRO ALEATÓRIO · 5% DE CHANCE');
+    const eyebrow = el('p', undefined, `ENCONTRO ALEATÓRIO · ${Math.round(MERCHANT_ENCOUNTER_CHANCE * 100)}% DE CHANCE`);
     eyebrow.style.cssText = 'margin:0 0 6px;color:#e5bd70;font-size:10px;font-weight:900;letter-spacing:.16em;text-align:center;';
     const heading = el('h2', undefined, 'Mercador Errante');
     heading.style.cssText = 'margin:0;text-align:center;color:#ffe39a;font-size:clamp(22px,4vw,30px);text-shadow:2px 2px #21160c;';
