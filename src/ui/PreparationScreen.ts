@@ -362,31 +362,56 @@ export class PreparationScreen {
     roster.style.cssText = '';
 
     const multiplayerMenu = document.createElement('div');
-    multiplayerMenu.className = 'prep-menu-grid';
-    multiplayerMenu.style.cssText = '';
+    multiplayerMenu.className = 'prep-multiplayer-overlay';
+    multiplayerMenu.style.cssText = 'position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,7,18,.82);backdrop-filter:blur(5px);';
     multiplayerMenu.hidden = true;
+
+    const multiplayerBox = document.createElement('section');
+    multiplayerBox.style.cssText = 'box-sizing:border-box;width:min(420px,100%);display:grid;gap:12px;padding:24px;border:1px solid #8b7355;border-radius:12px;background:linear-gradient(145deg,#252333,#141722);color:#f8fafc;box-shadow:0 24px 80px rgba(0,0,0,.7);';
+
+    const multiplayerTitle = document.createElement('h2');
+    multiplayerTitle.textContent = 'MULTIPLAYER';
+    multiplayerTitle.style.cssText = 'margin:0;text-align:center;color:#ffe16b;letter-spacing:.12em;font-size:1.35rem;';
+
+    const multiplayerHint = document.createElement('p');
+    multiplayerHint.textContent = 'Escolha como deseja interagir com outros jogadores.';
+    multiplayerHint.style.cssText = 'margin:0 0 6px;text-align:center;color:#cbd5e1;font-size:.9rem;line-height:1.5;';
 
     const openMultiplayerOption = (label: string, action: () => void): HTMLButtonElement => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
+      button.style.cssText = STYLE.button + 'width:100%;min-height:46px;font-weight:800;letter-spacing:.04em;';
       button.addEventListener('click', action);
       return button;
     };
 
-    const backToMainMenu = openMultiplayerOption('← Voltar', () => {
+    const closeMultiplayer = openMultiplayerOption('VOLTAR', () => {
       multiplayerMenu.hidden = true;
-      roster.hidden = false;
+      multiplayerMenu.style.display = 'none';
     });
-    multiplayerMenu.append(
-      openMultiplayerOption('Guildas', () => this.onOpenGuilds?.()),
-      openMultiplayerOption('Expedições', () => this.onOpenExpeditions?.()),
-      openMultiplayerOption('PvP · EM BREVE', () => {
+    closeMultiplayer.style.cssText += 'margin-top:6px;background:#171d29;color:#cbd5e1;';
+
+    multiplayerBox.append(
+      multiplayerTitle,
+      multiplayerHint,
+      openMultiplayerOption('GUILD', () => this.onOpenGuilds?.()),
+      openMultiplayerOption('EXPEDIÇÕES', () => this.onOpenExpeditions?.()),
+      openMultiplayerOption('PVP · EM BREVE', () => {
+        multiplayerMenu.hidden = true;
+        multiplayerMenu.style.display = 'none';
         this.message = 'PvP · EM BREVE';
         this.render();
       }),
-      backToMainMenu,
+      closeMultiplayer,
     );
+    multiplayerMenu.append(multiplayerBox);
+    multiplayerMenu.addEventListener('click', (event) => {
+      if (event.target === multiplayerMenu) {
+        multiplayerMenu.hidden = true;
+        multiplayerMenu.style.display = 'none';
+      }
+    });
 
     for (const label of ['Multiplayer', 'Itens', 'Mercado Global', 'Eventos', 'Configuração']) {
       const button = document.createElement('button');
@@ -394,8 +419,8 @@ export class PreparationScreen {
       button.textContent = label;
       button.addEventListener('click', () => {
         if (label === 'Multiplayer') {
-          roster.hidden = true;
           multiplayerMenu.hidden = false;
+          multiplayerMenu.style.display = 'flex';
         } else if (label === 'Itens') {
           this.inventoryView = 'catalog';
           this.inventoryOpen = true;
@@ -458,7 +483,8 @@ export class PreparationScreen {
     skipControls.append(previousRange, rangeLabel, nextRange, skipCost);
     skipRange.append(skipTitle, skipControls, skipConfirm);
     updateSkipControls();
-    left.append(gameTitle, rosterTitle, roster, multiplayerMenu, skipRange, devButton); devButton.className='prep-dev-button';
+    left.append(gameTitle, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
+    page.append(multiplayerMenu);
 
     const right = document.createElement('div');
     right.className='prep-right'; right.style.cssText='';
