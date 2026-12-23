@@ -866,7 +866,7 @@ export class PreparationScreen {
     inventoryWindow.className = 'inventory-window';
     inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
     const inventoryDialog = document.createElement('div');
-    inventoryDialog.style.cssText = 'width:min(760px,100%);max-height:90dvh;overflow:auto;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
+    inventoryDialog.style.cssText = 'width:min(760px,100%);max-height:90dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
     const inventoryHeader = document.createElement('div');
     inventoryHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;';
     const inventoryWindowTitle = document.createElement('strong');
@@ -875,13 +875,13 @@ export class PreparationScreen {
     closeInventory.type = 'button';
     closeInventory.textContent = 'Fechar ✕';
     closeInventory.style.cssText = STYLE.button;
-    const closeWindow = () => { this.inventoryOpen = false; inventoryWindow.style.display = 'none'; };
+    const closeWindow = () => { this.inventoryOpen = false; inventoryWindow.style.display = 'none'; document.body.style.overflow = ''; };
     closeInventory.addEventListener('click', closeWindow);
     inventoryWindow.addEventListener('click', (event) => { if (event.target === inventoryWindow) closeWindow(); });
     inventoryHeader.append(inventoryWindowTitle, closeInventory);
     inventoryDialog.append(inventoryHeader, equipmentCard);
     inventoryWindow.append(inventoryDialog);
-    inventoryButton.addEventListener('click', () => { this.inventoryOpen = true; inventoryWindow.style.display = 'flex'; });
+    inventoryButton.addEventListener('click', () => { this.inventoryOpen = true; document.body.style.overflow = 'hidden'; inventoryWindow.style.display = 'flex'; });
     inventoryButton.hidden=true; right.append(inventoryButton);
     page.append(inventoryWindow);
     columns.append(left, right);
