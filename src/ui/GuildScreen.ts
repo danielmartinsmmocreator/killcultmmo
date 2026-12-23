@@ -474,8 +474,8 @@ export class GuildScreen {
       const chat = this.section('Chat da guilda');
       chat.dataset.guildTab = 'chat';
       const chatMessages = document.createElement('div');
-      chatMessages.className = 'guild-chat-messages';
-      chatMessages.style.cssText = 'display:grid;gap:7px;min-height:0;overflow:hidden;padding:4px;';
+      chatMessages.className = 'guild-chat-messages wood-scroll';
+      chatMessages.style.cssText = 'display:grid;align-content:start;gap:7px;min-height:0;overflow-y:auto;padding:4px 10px 4px 4px;';
       this.chatMessagesRoot = chatMessages;
       this.renderChatMessages(chatMessages);
       const composer = document.createElement('form');
@@ -592,6 +592,7 @@ export class GuildScreen {
 
       const bank = this.section('Cofre comunitário');
       bank.dataset.guildTab = 'bank';
+      bank.classList.add('wood-scroll');
       if (this.bankError) {
         const error = document.createElement('p');
         error.textContent = 'Falha ao carregar o cofre: ' + this.bankError;
@@ -682,6 +683,7 @@ export class GuildScreen {
 
       const activitySection = this.section('Histórico da guilda');
       activitySection.dataset.guildTab = 'history';
+      activitySection.classList.add('wood-scroll');
       const activityLabels: Record<string, string> = {
         member_joined: 'entrou na guilda',
         member_left: 'saiu da guilda',
