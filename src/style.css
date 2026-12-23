@@ -2029,3 +2029,140 @@ body { height: 100dvh; min-height: 0; overflow: hidden !important; }
 @media (max-width: 760px) {
   .wood-scroll::-webkit-scrollbar { width: 14px !important; }
 }
+
+
+/* Responsividade global dos botões: escala com largura E altura da viewport. */
+button,
+[role="button"],
+.btn,
+button[class*="btn-"],
+button[class*="button"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: clamp(27px, 4.2vh, 46px);
+  height: auto;
+  padding: clamp(4px, .65vh, 9px) clamp(5px, .8vw, 12px);
+  font-size: clamp(7px, min(1vw, 1.65vh), 13px);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 1;
+  transition: filter .14s ease, transform .14s ease, background-color .14s ease;
+}
+button:hover:not(:disabled),
+[role="button"]:hover,
+.btn:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+button:active:not(:disabled),
+[role="button"]:active,
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(.985);
+  filter: brightness(.94);
+}
+button:focus-visible,
+[role="button"]:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid #ffe16b;
+  outline-offset: 2px;
+}
+button:disabled,
+.btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(.35);
+}
+
+/* Menus e barras de ação podem encolher sem empurrar os vizinhos. */
+.prep-menu-grid {
+  width: min(74%, 560px, calc(100% - 12px)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.prep-menu-grid button {
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  padding: clamp(3px, .7vh, 9px) clamp(2px, .45vw, 8px) !important;
+  font-size: clamp(6px, min(1.02vw, 1.65vh), 14px) !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere;
+}
+.board-floor-actions {
+  width: min(76%, 520px, calc(100% - 16px)) !important;
+  gap: clamp(3px, .55vw, 8px) !important;
+}
+.board-floor-actions button {
+  min-width: 0 !important;
+  min-height: clamp(26px, 4.2vh, 44px) !important;
+  padding: clamp(3px, .55vh, 8px) clamp(3px, .55vw, 9px) !important;
+  font-size: clamp(7px, min(.9vw, 1.55vh), 13px) !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere;
+}
+.battle-rail--left button,
+.battle-hero-rail button,
+.prep-hero-actions button {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-size: clamp(6px, min(.72vw, 1.35vh), 10px) !important;
+  padding: clamp(2px, .45vh, 6px) clamp(2px, .4vw, 6px) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.guild-screen button,
+.prep-modal button,
+.inventory-window button,
+.attributes-modal button,
+.special-confirm-modal button {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(7px, min(.85vw, 1.5vh), 12px);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Em monitores baixos, reduz dimensões antes que os controles sejam cortados. */
+@media (max-height: 800px) {
+  button,
+  [role="button"],
+  .btn {
+    min-height: clamp(24px, 3.8vh, 36px);
+    padding-block: clamp(2px, .42vh, 5px);
+  }
+  .prep-menu { padding-top: clamp(92px, 17vh, 145px) !important; }
+  .prep-menu-grid { row-gap: clamp(1px, .35vh, 5px) !important; }
+}
+@media (max-width: 1100px) {
+  .prep-menu-grid {
+    width: min(88%, 560px, calc(100% - 8px)) !important;
+    column-gap: clamp(3px, .7vw, 8px) !important;
+  }
+  .prep-menu-grid button {
+    font-size: clamp(6px, 1vw, 11px) !important;
+  }
+  .board-floor-actions { width: min(90%, 520px, calc(100% - 12px)) !important; }
+}
+@media (max-width: 760px) {
+  button,
+  [role="button"],
+  .btn {
+    min-height: 24px;
+    font-size: clamp(6px, 1.45vw, 10px);
+    padding: 3px 4px;
+  }
+  .prep-menu-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+  }
+}
+@media (max-height: 620px) {
+  button,
+  [role="button"],
+  .btn {
+    min-height: 21px;
+    padding: 2px 4px;
+    font-size: clamp(6px, 1.15vh, 9px);
+  }
+  .prep-menu-grid button { aspect-ratio: 648 / 210; }
+}
