@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import guildBackground from '../assets/backgrounds/cenario.jfif';
 
 type CoopCharacter = { id: string; class_id: string; level: number };
 type CoopMember = {
@@ -172,16 +173,35 @@ export class ExpeditionLobbyScreen {
 
   private render(): void {
     const page = document.createElement('main');
-    page.style.cssText = 'min-height:100dvh;box-sizing:border-box;padding:clamp(14px,3vw,30px);background:#10131d;color:#f8fafc;font-family:Arial,sans-serif;display:grid;align-content:start;gap:14px;';
+    page.className = 'expedition-screen';
+    const theme = document.createElement('style');
+    theme.textContent = `
+      .expedition-screen, .expedition-screen * { box-sizing:border-box; }
+      .expedition-screen { color:#ffe16b !important; }
+      .expedition-screen h1,.expedition-screen h2,.expedition-screen h3,.expedition-screen strong,.expedition-screen label,.expedition-screen small,.expedition-screen p,.expedition-screen span,.expedition-screen time { color:#ffe16b !important; font-family:'Press Start 2P',monospace !important; }
+      .expedition-screen h1 { font-size:clamp(16px,3vw,24px) !important; line-height:1.8 !important; text-shadow:3px 3px #382016; }
+      .expedition-screen h2 { font-size:10px !important; line-height:2 !important; text-shadow:2px 2px #382016; }
+      .expedition-screen p,.expedition-screen span,.expedition-screen small,.expedition-screen time { line-height:1.9; }
+      .expedition-screen section { background:rgba(48,29,24,.94) !important; border:2px solid #9a7042 !important; border-radius:4px !important; box-shadow:0 5px 18px #0009; }
+      .expedition-screen article,.expedition-screen [style*='background:#0f172a'],.expedition-screen [style*='background:#151d2b'],.expedition-screen [style*='background:#1e293b'],.expedition-screen [style*='background:#0b1220'] { background:rgba(35,21,18,.94) !important; border-color:#76502f !important; border-radius:3px !important; }
+      .expedition-screen button { border:0 !important; border-radius:0 !important; background:#4b2e20 !important; color:#ffe16b !important; font-family:'Press Start 2P',monospace !important; font-size:8px !important; line-height:1.8 !important; text-shadow:1px 2px #382016; padding:10px 13px !important; min-height:36px; box-shadow:0 3px 0 #2b1913 !important; }
+      .expedition-screen button:hover:not(:disabled) { filter:brightness(1.2); transform:translateY(-1px); }
+      .expedition-screen button:disabled { filter:grayscale(.65) brightness(.72); cursor:not-allowed !important; }
+      .expedition-screen input,.expedition-screen select,.expedition-screen textarea { background:#241714 !important; color:#ffe16b !important; border:2px solid #9a7042 !important; border-radius:2px !important; font-family:monospace !important; font-size:13px !important; }
+      .expedition-screen input::placeholder { color:#b99a68 !important; }
+      .expedition-screen option { background:#241714; color:#ffe16b; }
+    `;
+    page.append(theme);
+    page.style.cssText = `min-height:100dvh;box-sizing:border-box;padding:clamp(14px,3vw,30px);background:linear-gradient(rgba(13,8,9,.68),rgba(13,8,9,.78)),url(${guildBackground}) center center / cover fixed no-repeat;color:#ffe16b;font-family:'Press Start 2P',monospace;display:grid;align-content:start;gap:14px;`;
     const header = document.createElement('header');
     header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
     const titleWrap = document.createElement('div');
     const eyebrow = document.createElement('p');
     eyebrow.textContent = 'KILLCULT MMO · MULTIJOGADOR';
-    eyebrow.style.cssText = 'margin:0 0 5px;color:#a78bfa;font-size:.72rem;font-weight:800;letter-spacing:.15em;';
+    eyebrow.style.cssText = 'margin:0 0 8px;color:#e7b95b;font-size:9px;font-weight:800;letter-spacing:.08em;line-height:1.8;';
     const title = document.createElement('h1');
     title.textContent = 'EXPEDIÇÕES COOPERATIVAS';
-    title.style.cssText = 'margin:0;font-size:clamp(1.45rem,4vw,2.2rem);';
+    title.style.cssText = 'margin:0;color:#ffe16b;font-size:clamp(16px,3vw,24px);line-height:1.8;text-shadow:3px 3px #382016;';
     titleWrap.append(eyebrow, title);
     header.append(titleWrap, this.button('↻ Atualizar', () => this.refresh()), this.button('← Voltar à base', () => {
       this.dispose();
@@ -192,12 +212,12 @@ export class ExpeditionLobbyScreen {
     if (this.message) {
       const notice = document.createElement('p');
       notice.textContent = this.message;
-      notice.style.cssText = 'margin:0;padding:10px 12px;border:1px solid #475569;border-radius:8px;background:#1e293b;color:#e2e8f0;';
+      notice.style.cssText = 'margin:0;padding:12px;border:2px solid #9a7042;border-radius:3px;background:rgba(48,29,24,.96);color:#ffe16b;line-height:1.9;';
       page.append(notice);
     }
 
     if (this.payload.invites.length) {
-      const invites = this.section('Convites recebidos');
+      const invites = this.section('CONVITES RECEBIDOS');
       for (const invite of this.payload.invites) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border-radius:8px;background:#0f172a;';
@@ -218,7 +238,7 @@ export class ExpeditionLobbyScreen {
 
     const room = this.payload.room;
     if (!room) {
-      const create = this.section('Formar um grupo');
+      const create = this.section('FORMAR UM GRUPO');
       const description = document.createElement('p');
       description.textContent = 'Crie uma sala e convide qualquer jogador pelo nickname. Cada participante escolherá um herói entre seus cinco personagens. O grupo pode ter até 3 jogadores.';
       description.style.cssText = 'margin:0;color:#cbd5e1;line-height:1.5;';
@@ -229,7 +249,7 @@ export class ExpeditionLobbyScreen {
     } else {
       const isLeader = room.leader_user_id === this.userId;
       const ownMember = room.members.find((member) => member.user_id === this.userId);
-      const lobby = this.section('Expedição cooperativa');
+      const lobby = this.section('EXPEDIÇÃO COOPERATIVA');
       const status = document.createElement('p');
       status.textContent = this.session
         ? 'SESSÃO COOPERATIVA ATIVA · Andar ' + this.session.current_floor + ' · Rodada ' + this.session.turn_number + ' · revisão ' + this.session.state_version
@@ -383,7 +403,7 @@ export class ExpeditionLobbyScreen {
     note.textContent = this.session
       ? 'Cada participante controla seu herói. Se um personagem for derrotado, seu jogador aguarda nesta sala enquanto os sobreviventes continuam.'
       : 'As salas, convites, seleção de heróis, prontidão e criação da sessão são persistidos no servidor. O combate será conectado à sessão na próxima etapa.';
-    note.style.cssText = 'margin:0;color:#64748b;font-size:.82rem;line-height:1.5;';
+    note.style.cssText = 'margin:0;color:#d4b77d;font-size:8px;line-height:1.9;text-shadow:1px 1px #241714;';
     page.append(note);
     this.root.replaceChildren(page);
   }
