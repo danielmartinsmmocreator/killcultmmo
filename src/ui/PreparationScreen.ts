@@ -864,9 +864,9 @@ export class PreparationScreen {
     inventoryButton.style.cssText = 'width:100%;padding:13px;border:1px solid #8b5cf6;border-radius:8px;background:#2b2341;color:#f5f3ff;font-weight:800;cursor:pointer;';
     const inventoryWindow = document.createElement('div');
     inventoryWindow.className = 'inventory-window';
-    inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
+    inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
     const inventoryDialog = document.createElement('div');
-    inventoryDialog.style.cssText = 'width:min(760px,100%);max-height:90dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
+    inventoryDialog.style.cssText = 'width:min(760px,100%);flex:0 0 auto;overflow:visible;margin:auto 0;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
     const inventoryHeader = document.createElement('div');
     inventoryHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;';
     const inventoryWindowTitle = document.createElement('strong');
