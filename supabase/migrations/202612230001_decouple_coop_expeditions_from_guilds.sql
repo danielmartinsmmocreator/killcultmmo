@@ -2,7 +2,8 @@
 -- Salas e convites passam a funcionar entre quaisquer jogadores.
 
 drop index if exists public.coop_expedition_rooms_guild_status_idx;
-alter table public.coop_expedition_rooms drop column if exists guild_id;
+alter table public.coop_expedition_rooms drop constraint if exists coop_expedition_rooms_guild_id_fkey;
+alter table public.coop_expedition_rooms alter column guild_id drop not null;
 
 create or replace function public.get_my_coop_lobby()
 returns jsonb
