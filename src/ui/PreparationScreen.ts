@@ -359,8 +359,57 @@ export class PreparationScreen {
     rosterHint.style.cssText = 'color:#94a3b8;font-size:.85rem;line-height:1.4;margin:0 0 12px;';
     const roster = document.createElement('div');
     roster.className = 'prep-menu-grid';
-    roster.style.cssText='';
-    for (const label of ['Guildas','Itens','PVP','Mercado Global','Eventos','Configuração']) { const button=document.createElement('button'); button.type='button'; button.textContent=label; button.addEventListener('click',()=>{if(label==='Itens'){this.inventoryView='catalog';this.inventoryOpen=true;this.render();}else if(label==='Guildas'){this.onOpenGuilds?.();}else if(label==='Expedições'){this.onOpenExpeditions?.();}else if(label==='Configuração'){settingsModal.hidden=false;}else{this.message=label+' · EM BREVE';this.render();}}); roster.append(button); }
+    roster.style.cssText = '';
+
+    const multiplayerMenu = document.createElement('div');
+    multiplayerMenu.className = 'prep-menu-grid';
+    multiplayerMenu.style.cssText = '';
+    multiplayerMenu.hidden = true;
+
+    const openMultiplayerOption = (label: string, action: () => void): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', action);
+      return button;
+    };
+
+    const backToMainMenu = openMultiplayerOption('← Voltar', () => {
+      multiplayerMenu.hidden = true;
+      roster.hidden = false;
+    });
+    multiplayerMenu.append(
+      openMultiplayerOption('Guildas', () => this.onOpenGuilds?.()),
+      openMultiplayerOption('Expedições', () => this.onOpenExpeditions?.()),
+      openMultiplayerOption('PvP · EM BREVE', () => {
+        this.message = 'PvP · EM BREVE';
+        this.render();
+      }),
+      backToMainMenu,
+    );
+
+    for (const label of ['Multiplayer', 'Itens', 'Mercado Global', 'Eventos', 'Configuração']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        if (label === 'Multiplayer') {
+          roster.hidden = true;
+          multiplayerMenu.hidden = false;
+        } else if (label === 'Itens') {
+          this.inventoryView = 'catalog';
+          this.inventoryOpen = true;
+          this.render();
+        } else if (label === 'Configuração') {
+          settingsModal.hidden = false;
+        } else {
+          this.message = label + ' · EM BREVE';
+          this.render();
+        }
+      });
+      roster.append(button);
+    }
+    
     const skipRange = document.createElement('section');
     skipRange.className = 'prep-skip-range';
     let selectedSkipRange = Math.max(2, this.maxUnlockedSkipRange);
