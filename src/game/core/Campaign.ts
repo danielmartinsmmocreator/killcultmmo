@@ -21,6 +21,8 @@ import { createExpeditionGenerationSeed, generateProceduralFloors, PROCEDURAL_GE
  * - 'completed': o último andar (o chefe principal) foi vencido.
  */
 export type CampaignStatus = 'fighting' | 'floor-cleared' | 'defeated' | 'completed';
+export type MerchantService = 'heal' | 'damage' | 'defense' | 'luck';
+export const MERCHANT_SERVICE_PRICES: Readonly<Record<MerchantService, number>> = Object.freeze({ heal: 1000, damage: 1500, defense: 1500, luck: 2500 });
 
 /** Multiplicadores fixos de dificuldade para expedições cooperativas. */
 export const COOPERATIVE_MONSTER_SCALING = Object.freeze({ hp: 10, damage: 3 });
@@ -51,6 +53,10 @@ export class Campaign {
   private readonly rewardMessages: string[] = [];
   private rewardGold = 0;
   private readonly rewardDrops: string[] = [];
+  /** Visita e melhorias temporárias do Mercador Errante, válidas só nesta expedição. */
+  private merchantPending = false;
+  private merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
+  private readonly merchantPurchased = new Set<'damage' | 'defense' | 'luck'>();
   /** Itens já consolidados em extrações anteriores; os novos são temporários até extrair. */
   private retainedItemIds = new Set<string>();
   /** Ouro consolidado em extrações anteriores; o ganho durante a incursão é temporário. */
@@ -92,7 +98,14 @@ export class Campaign {
     this.activePartyUids = this.partyUnits.map((hero) => hero.uid);
     this.battle = new GameState(
       () => this.createEncounter(),
-      (hero) => this.inventory.specialBonusesFor(hero),
+      (hero) => {
+        const equipmentBonuses = this.inventory.specialBonusesFor(hero);
+        return {
+          ...equipmentBonuses,
+          defensePercent: Math.min(100, equipmentBonuses.defensePercent + this.merchantBuffs.defensePercent),
+          damagePercent: this.merchantBuffs.damagePercent,
+        };
+      },
       (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' ? { floor: this.floorNumber } : {}) }),
     );
     this.battle.subscribe(() => {
@@ -208,6 +221,7 @@ export class Campaign {
     this.rewardDrops.length = 0;
     this.lastExpeditionResult = null;
     this.lastExtractionRewards = null;
+    this.resetMerchantState();
 
     this.battle.loadEncounter(this.createEncounter(), false);
     return this.battle.configureCooperativeMode(Campaign.cooperativeHeroUid(controlledCharacterId));
@@ -229,6 +243,9 @@ export class Campaign {
       rewardMessages: [...this.rewardMessages],
       rewardGold: this.rewardGold,
       rewardDrops: [...this.rewardDrops],
+      merchantPending: this.merchantPending,
+      merchantBuffs: { ...this.merchantBuffs },
+      merchantPurchased: [...this.merchantPurchased],
       inventory: this.inventory.exportSnapshot(),
       battle: this.battle.exportSnapshot(),
     };
@@ -260,6 +277,17 @@ export class Campaign {
     this.rewardMessages.splice(0, this.rewardMessages.length, ...(Array.isArray(saved.rewardMessages) ? saved.rewardMessages.filter((message): message is string => typeof message === 'string') : []));
     this.rewardGold = Number.isFinite(saved.rewardGold) ? Math.max(0, Number(saved.rewardGold)) : 0;
     this.rewardDrops.splice(0, this.rewardDrops.length, ...(Array.isArray(saved.rewardDrops) ? saved.rewardDrops.filter((item): item is string => typeof item === 'string') : []));
+    this.merchantPending = saved.merchantPending === true;
+    const savedMerchantBuffs = saved.merchantBuffs && typeof saved.merchantBuffs === 'object' ? saved.merchantBuffs as Record<string, unknown> : {};
+    this.merchantBuffs = {
+      damagePercent: Number.isFinite(savedMerchantBuffs.damagePercent) ? Math.max(0, Math.min(100, Number(savedMerchantBuffs.damagePercent))) : 0,
+      defensePercent: Number.isFinite(savedMerchantBuffs.defensePercent) ? Math.max(0, Math.min(100, Number(savedMerchantBuffs.defensePercent))) : 0,
+      luckMultiplier: Number.isFinite(savedMerchantBuffs.luckMultiplier) ? Math.max(1, Math.min(3, Number(savedMerchantBuffs.luckMultiplier))) : 1,
+    };
+    this.merchantPurchased.clear();
+    if (Array.isArray(saved.merchantPurchased)) for (const service of saved.merchantPurchased) {
+      if (service === 'damage' || service === 'defense' || service === 'luck') this.merchantPurchased.add(service);
+    }
 
     this.battle.loadEncounter(this.createEncounter(), false);
     return this.battle.restoreSnapshot(saved.battle, animate);
@@ -334,6 +362,10 @@ export class Campaign {
   }
 
   // ---------- Consultas ----------
+
+  get hasPendingMerchant(): boolean { return this.merchantPending; }
+  get activeMerchantBuffs(): Readonly<{ damagePercent: number; defensePercent: number; luckMultiplier: number }> { return { ...this.merchantBuffs }; }
+  hasPurchasedMerchantBuff(service: 'damage' | 'defense' | 'luck'): boolean { return this.merchantPurchased.has(service); }
 
   /** Número do andar atual (1 a `totalFloors`). */
   get floorNumber(): number {
@@ -464,6 +496,8 @@ export class Campaign {
     this.rewardGold = 0;
     this.rewardDrops.length = 0;
     prepareParty(this.activeParty);
+    // O mercador só pode surgir antes de um andar comum; nunca interrompe mini-chefes ou chefes.
+    this.merchantPending = !this.cooperativeMode && this.floor.type === 'normal' && Math.random() < 0.05;
     this.battle.loadEncounter(this.createEncounter());
     return true;
   }
@@ -472,6 +506,7 @@ export class Campaign {
   debugJumpToFloor(floorNumber: number): boolean {
     if (!Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > this.totalFloors) return false;
     this.floorIndex = floorNumber - 1;
+    this.resetMerchantState();
     this.rewardedMonsterUids.clear();
     this.rewardMessages.length = 0;
     this.rewardGold = 0;
@@ -500,6 +535,39 @@ export class Campaign {
     } catch {
       return false;
     }
+  }
+
+  /** Compra um serviço do mercador. Os três bônus são únicos por expedição; cura é instantânea. */
+  buyMerchantService(service: MerchantService): boolean {
+    if (!this.merchantPending) return false;
+    const price = MERCHANT_SERVICE_PRICES[service];
+    if (!price || this.gold < price) return false;
+    if (service !== 'heal' && this.merchantPurchased.has(service)) return false;
+    this.gold -= price;
+    if (service === 'heal') {
+      for (const hero of this.activeParty) hero.hp = hero.maxHp;
+    } else {
+      this.merchantPurchased.add(service);
+      if (service === 'damage') this.merchantBuffs.damagePercent = 20;
+      if (service === 'defense') this.merchantBuffs.defensePercent = 20;
+      if (service === 'luck') this.merchantBuffs.luckMultiplier = 1.3;
+    }
+    this.battle.notifyExternalStateChange();
+    return true;
+  }
+
+  /** Fecha a visita ao mercador e libera o combate do andar atual. */
+  continueAfterMerchant(): boolean {
+    if (!this.merchantPending) return false;
+    this.merchantPending = false;
+    this.battle.notifyExternalStateChange();
+    return true;
+  }
+
+  private resetMerchantState(): void {
+    this.merchantPending = false;
+    this.merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
+    this.merchantPurchased.clear();
   }
 
   debugAddGold(amount: number): void {
@@ -551,6 +619,7 @@ export class Campaign {
     if (this.battle.outcome === 'defeat' && this.lastExpeditionResult === null) this.lastExpeditionResult = 'combat_defeat';
     this.inventory.removeItemsExcept(this.retainedItemIds, this.partyUnits);
     this.gold = this.retainedGold;
+    this.resetMerchantState();
   }
 
   private collectMonsterRewards(): void {
@@ -559,7 +628,8 @@ export class Campaign {
       this.rewardedMonsterUids.add(monster.uid);
 
       const rank = monster.definition.rank ?? 'normal';
-      const reward = rank === 'boss' ? 100 : rank === 'mini-boss' ? 35 : 5;
+      const baseReward = rank === 'boss' ? 100 : rank === 'mini-boss' ? 35 : 5;
+      const reward = Math.floor(baseReward * this.merchantBuffs.luckMultiplier);
       this.gold += reward;
       this.rewardGold += reward;
       const drops: string[] = [];
@@ -600,14 +670,14 @@ export class Campaign {
       // Monstros comuns podem deixar equipamentos de qualquer uma das três raridades.
       // Cada chance é independente, então um monstro pode deixar mais de um item.
       if (rank === 'normal') {
-        if (Math.random() < 0.05) addRandomDrop('common');
-        if (Math.random() < 0.025) addRandomDrop('rare');
-        if (Math.random() < 0.01) addRandomDrop('epic');
+        if (Math.random() < 0.05 * this.merchantBuffs.luckMultiplier) addRandomDrop('common');
+        if (Math.random() < 0.025 * this.merchantBuffs.luckMultiplier) addRandomDrop('rare');
+        if (Math.random() < 0.01 * this.merchantBuffs.luckMultiplier) addRandomDrop('epic');
       }
 
       // Lendários são exclusivos dos chefes principais e têm chance de 1%.
       if (rank === 'boss' && this.floorNumber % 10 === 0) {
-        if (Math.random() < 0.01) addRandomDrop('legendary');
+        if (Math.random() < 0.01 * this.merchantBuffs.luckMultiplier) addRandomDrop('legendary');
       }
 
       this.rewardDrops.push(...drops);
