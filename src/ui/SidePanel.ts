@@ -549,8 +549,8 @@ export class SidePanel {
     const stage = el('div', 'merchant-stage');
     stage.style.cssText =
       'position:absolute;inset:0;display:grid;' +
-      'grid-template-columns:minmax(240px,42%) minmax(0,1fr);' +
-      'grid-template-rows:1fr auto;';
+      'grid-template-columns:' + (this.merchantShopOpen ? 'minmax(0,1fr)' : 'minmax(240px,42%) minmax(0,1fr)') + ';' +
+      'grid-template-rows:' + (this.merchantShopOpen ? '1fr' : '1fr auto') + ';';
 
     // Personagem (sempre à esquerda)
     const portraitCol = el('div');
@@ -569,7 +569,7 @@ export class SidePanel {
     // Conteúdo central
     const center = el('div');
     center.style.cssText =
-      'grid-column:2;grid-row:1;display:flex;flex-direction:column;' +
+      'grid-column:' + (this.merchantShopOpen ? '1' : '2') + ';grid-row:1;display:flex;flex-direction:column;' +
       'align-items:center;justify-content:center;gap:14px;' +
       'padding:clamp(12px,2vw,24px);overflow:auto;';
 
@@ -621,7 +621,7 @@ export class SidePanel {
     // FASE 2: loja
     const shopPanel = el('section');
     shopPanel.style.cssText =
-      'width:min(640px,96%);max-height:min(72vh,620px);overflow:auto;box-sizing:border-box;' +
+      'width:min(900px,96%);max-height:90vh;overflow:auto;box-sizing:border-box;' +
       'padding:clamp(12px,2.5vw,20px);' +
       'background:linear-gradient(180deg,#3d2a18 0%,#24180f 40%,#1a120c 100%);' +
       'border:3px solid #c59b55;' +
@@ -717,12 +717,9 @@ export class SidePanel {
     shopPanel.append(title, wallet, intro, grid, leaveBtn);
     center.append(shopPanel);
 
-    const shopSpeech = this.buildMerchantSpeech(
-      this.cooperativeMode
-        ? 'Negócio é negócio… mas só o líder da caravana fecha a conta.'
-        : 'Escolhe com calma. Depois que eu sumir, o preço sobe — ou some de vez.',
-    );
-    stage.append(portraitCol, center, shopSpeech);
+    // Na fase de compras, o personagem e o balão saem completamente da tela.
+    // A loja passa a ocupar a área central disponível sem dividir espaço com o retrato.
+    stage.append(center);
     this.merchantModal.replaceChildren(stage);
   }
 
