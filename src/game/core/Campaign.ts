@@ -22,6 +22,7 @@ import { createExpeditionGenerationSeed, generateProceduralFloors, PROCEDURAL_GE
  */
 export type CampaignStatus = 'fighting' | 'floor-cleared' | 'defeated' | 'completed';
 export type MerchantService = 'heal' | 'damage' | 'defense' | 'luck';
+export const MERCHANT_ENCOUNTER_CHANCE = 0.05;
 export const MERCHANT_SERVICE_PRICES: Readonly<Record<MerchantService, number>> = Object.freeze({ heal: 1000, damage: 1500, defense: 1500, luck: 2500 });
 
 /** Multiplicadores fixos de dificuldade para expedições cooperativas. */
@@ -497,7 +498,7 @@ export class Campaign {
     this.rewardDrops.length = 0;
     prepareParty(this.activeParty);
     // O mercador só pode surgir antes de um andar comum; nunca interrompe mini-chefes ou chefes.
-    this.merchantPending = rollMerchant && this.floor.type === 'normal' && Math.random() < 0.05;
+    this.merchantPending = rollMerchant && this.floor.type === 'normal' && Math.random() < MERCHANT_ENCOUNTER_CHANCE;
     this.battle.loadEncounter(this.createEncounter());
     return true;
   }
