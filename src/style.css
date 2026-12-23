@@ -2166,3 +2166,81 @@ button:disabled,
   }
   .prep-menu-grid button { aspect-ratio: 648 / 210; }
 }
+
+
+/* Correção efetiva: muitos controles recebem estilos inline pelo TypeScript.
+   Estas regras usam !important para que a viewport realmente governe seu tamanho. */
+#app button,
+#panel button,
+#app [role="button"],
+#panel [role="button"] {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: clamp(22px, 4vh, 42px) !important;
+  height: auto !important;
+  padding: clamp(3px, .55vh, 8px) clamp(4px, .65vw, 10px) !important;
+  font-size: clamp(6px, min(.82vw, 1.45vh), 12px) !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  flex-shrink: 1 !important;
+}
+
+/* Botões em linhas e grades dividem o espaço igualmente em vez de manter
+   larguras mínimas fixas que estouram em monitores mais estreitos. */
+#app button,
+#panel button {
+  max-inline-size: 100% !important;
+}
+#panel .guild-tabs button,
+#panel .guild-screen .guild-tabs button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+#panel .prep-menu-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+#panel .prep-menu-grid button {
+  width: 100% !important;
+  aspect-ratio: 648 / 243;
+  font-size: clamp(6px, min(.95vw, 1.55vh), 13px) !important;
+}
+#app .board-floor-actions button {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  font-size: clamp(6px, min(.8vw, 1.4vh), 12px) !important;
+}
+#panel .prep-hero-actions button,
+#app .battle-rail button,
+#app .battle-hero-rail button {
+  width: 100% !important;
+  min-width: 0 !important;
+  font-size: clamp(5px, min(.68vw, 1.2vh), 9px) !important;
+}
+@media (max-width: 1200px) {
+  #app button, #panel button,
+  #app [role="button"], #panel [role="button"] {
+    min-height: clamp(20px, 3.5vh, 34px) !important;
+    padding: 3px 5px !important;
+    font-size: clamp(6px, min(.9vw, 1.35vh), 10px) !important;
+  }
+}
+@media (max-width: 760px) {
+  #panel .prep-menu-grid { grid-template-columns: minmax(0,1fr) !important; }
+  #app button, #panel button,
+  #app [role="button"], #panel [role="button"] {
+    min-height: 22px !important;
+    padding: 2px 4px !important;
+    font-size: clamp(5px, 1.25vw, 9px) !important;
+  }
+}
+@media (max-height: 700px) {
+  #app button, #panel button,
+  #app [role="button"], #panel [role="button"] {
+    min-height: clamp(18px, 3.2vh, 30px) !important;
+    padding-block: 2px !important;
+    font-size: clamp(5px, 1.1vh, 9px) !important;
+  }
+}
