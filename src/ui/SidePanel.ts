@@ -555,7 +555,7 @@ export class SidePanel {
       const portraitFrame = el('div');
       portraitFrame.style.cssText = 'display:flex;align-items:end;justify-content:center;min-height:245px;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#a7793d55,transparent 65%);';
       const portrait = el('img') as HTMLImageElement;
-      portrait.src = new URL('../assets/sprites/merchant-errant.svg', import.meta.url).href;
+      portrait.src = new URL('../assets/sprites/merchant-errant.png', import.meta.url).href;
       portrait.alt = 'Retrato pixel art do Mercador Errante, um viajante encapuzado de sorriso astuto';
       portrait.style.cssText = 'display:block;width:min(100%,250px);height:250px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 8px 12px #000b);';
       portraitFrame.append(portrait);
