@@ -159,6 +159,7 @@ export class SidePanel {
     this.onRetreat = onRetreat;
     this.onCooperativeAction = onCooperativeAction;
     this.cooperativeMode = cooperativeMode;
+    this.cooperativeLeader = !cooperativeMode;
 
     const title = el('h1', undefined, 'KillCult MMO');
 
@@ -569,7 +570,8 @@ export class SidePanel {
       const price = MERCHANT_SERVICE_PRICES[service.id];
       button.textContent = service.bought ? 'Comprado · ativo' : 'Comprar · ' + price.toLocaleString('pt-BR') + ' ouro';
       const alreadyHealed = service.id === 'heal' && this.campaign.activeParty.every((hero) => hero.hp >= hero.maxHp);
-      button.disabled = Boolean(service.bought) || alreadyHealed || this.campaign.gold < price;
+      const waitingForLeader = this.cooperativeMode && !this.cooperativeLeader;
+      button.disabled = waitingForLeader || Boolean(service.bought) || alreadyHealed || this.campaign.gold < price;
       button.style.cssText = 'width:100%;margin-top:auto;padding:9px 7px;border:1px solid #c59b55;background:' +
         (button.disabled ? '#514332' : 'linear-gradient(#80602e,#50371b)') +
         ';color:' + (button.disabled ? '#b9aa91' : '#fff0c4') + ';font-weight:900;font-size:11px;cursor:' +
@@ -583,8 +585,12 @@ export class SidePanel {
 
     const continueButton = el('button', undefined, 'Continuar para o próximo andar');
     continueButton.type = 'button';
+    const waitingForLeader = this.cooperativeMode && !this.cooperativeLeader;
+    continueButton.disabled = waitingForLeader;
+    if (waitingForLeader) continueButton.textContent = 'Aguardando o líder do grupo...';
     continueButton.style.cssText = 'display:block;width:100%;margin-top:15px;padding:12px;border:2px solid #e3bd72;background:linear-gradient(#98713a,#64451f);color:#fff1c7;font-weight:900;cursor:pointer;';
     continueButton.addEventListener('click', () => {
+      if (this.cooperativeMode && !this.cooperativeLeader) return;
       this.campaign.continueAfterMerchant();
       this.render();
     });
