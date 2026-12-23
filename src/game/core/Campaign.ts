@@ -487,7 +487,7 @@ export class Campaign {
    * jogador precisa pedir). Retorna false em qualquer outro caso, inclusive em cliques repetidos:
    * depois do primeiro avanço a situação volta a 'fighting' e os demais são recusados.
    */
-  advance(): boolean {
+  advance(rollMerchant = true): boolean {
     if (this.status !== 'floor-cleared') return false;
 
     this.floorIndex += 1;
@@ -497,7 +497,7 @@ export class Campaign {
     this.rewardDrops.length = 0;
     prepareParty(this.activeParty);
     // O mercador só pode surgir antes de um andar comum; nunca interrompe mini-chefes ou chefes.
-    this.merchantPending = !this.cooperativeMode && this.floor.type === 'normal' && Math.random() < 0.05;
+    this.merchantPending = rollMerchant && this.floor.type === 'normal' && Math.random() < 0.05;
     this.battle.loadEncounter(this.createEncounter());
     return true;
   }
