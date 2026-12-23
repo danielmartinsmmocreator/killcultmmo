@@ -636,7 +636,8 @@ export class PreparationScreen {
       this.render();
     });
     const items = document.createElement('div');
-    items.style.cssText = 'display:grid;gap:6px;';
+    items.className = 'wood-scroll inventory-items-scroll';
+    items.style.cssText = 'display:grid;gap:6px;overflow-y:auto;max-height:min(54dvh,560px);padding:2px 10px 8px 2px;';
     const equippedItemIds = new Set(this.campaign.party.flatMap((hero) => Object.values(hero.equipment ?? {}).filter((id): id is string => Boolean(id))));
     const filteredItems = [...this.campaign.inventory.items]
       .filter((item) => {
