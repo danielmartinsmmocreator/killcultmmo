@@ -549,19 +549,19 @@ export class SidePanel {
     const stage = el('div', 'merchant-stage');
     stage.style.cssText =
       'position:absolute;inset:0;display:grid;' +
-      'grid-template-columns:minmax(160px,30%) 1fr;' +
-      'grid-template-rows:1fr auto;';
+      'grid-template-columns:' + (this.merchantShopOpen ? 'minmax(0,1fr)' : 'minmax(240px,42%) minmax(0,1fr)') + ';' +
+      'grid-template-rows:' + (this.merchantShopOpen ? '1fr' : '1fr auto') + ';';
 
     // Personagem (sempre à esquerda)
     const portraitCol = el('div');
     portraitCol.style.cssText =
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
-      'padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:1;';
+      'padding:0;pointer-events:none;z-index:1;';
     const portrait = el('img') as HTMLImageElement;
     portrait.src = new URL('../assets/sprites/merchant-errant.png', import.meta.url).href;
     portrait.alt = 'Mercador Errante';
     portrait.style.cssText =
-      'display:block;width:min(100%,320px);height:auto;max-height:78vh;' +
+      'display:block;width:min(100%,520px);height:96vh;max-height:96vh;' +
       'object-fit:contain;object-position:bottom center;' +
       'filter:drop-shadow(0 10px 18px #000c);';
     portraitCol.append(portrait);
@@ -569,7 +569,7 @@ export class SidePanel {
     // Conteúdo central
     const center = el('div');
     center.style.cssText =
-      'grid-column:2;grid-row:1;display:flex;flex-direction:column;' +
+      'grid-column:' + (this.merchantShopOpen ? '1' : '2') + ';grid-row:1;display:flex;flex-direction:column;' +
       'align-items:center;justify-content:center;gap:14px;' +
       'padding:clamp(12px,2vw,24px);overflow:auto;';
 
@@ -621,7 +621,7 @@ export class SidePanel {
     // FASE 2: loja
     const shopPanel = el('section');
     shopPanel.style.cssText =
-      'width:min(640px,96%);max-height:min(72vh,620px);overflow:auto;box-sizing:border-box;' +
+      'width:min(900px,96%);max-height:90vh;overflow:auto;box-sizing:border-box;' +
       'padding:clamp(12px,2.5vw,20px);' +
       'background:linear-gradient(180deg,#3d2a18 0%,#24180f 40%,#1a120c 100%);' +
       'border:3px solid #c59b55;' +
@@ -717,12 +717,9 @@ export class SidePanel {
     shopPanel.append(title, wallet, intro, grid, leaveBtn);
     center.append(shopPanel);
 
-    const shopSpeech = this.buildMerchantSpeech(
-      this.cooperativeMode
-        ? 'Negócio é negócio… mas só o líder da caravana fecha a conta.'
-        : 'Escolhe com calma. Depois que eu sumir, o preço sobe — ou some de vez.',
-    );
-    stage.append(portraitCol, center, shopSpeech);
+    // Na fase de compras, o personagem e o balão saem completamente da tela.
+    // A loja passa a ocupar a área central disponível sem dividir espaço com o retrato.
+    stage.append(center);
     this.merchantModal.replaceChildren(stage);
   }
 
@@ -731,12 +728,13 @@ export class SidePanel {
     const bubble = el('div', 'merchant-speech');
     bubble.style.cssText =
       'grid-column:1 / -1;grid-row:2;position:relative;z-index:2;' +
-      'margin:0 12px 12px 12px;padding:14px 20px 14px 24px;' +
+      'width:100%;min-height:22vh;box-sizing:border-box;display:flex;align-items:center;' +
+      'margin:0;padding:clamp(18px,3vh,32px) clamp(20px,5vw,72px);' +
       'background:#f7f2e8;color:#1a120c;' +
       'border:3px solid #1a120c;border-radius:2px 16px 16px 2px;' +
       'box-shadow:4px 4px 0 #0008, inset 0 0 0 1px #fff8;' +
       'font-family:Georgia,"Times New Roman",serif;' +
-      'font-size:clamp(13px,2vw,17px);line-height:1.5;font-weight:600;';
+      'font-size:clamp(16px,2.2vw,22px);line-height:1.55;font-weight:600;';
 
     const tail = el('div');
     tail.style.cssText =
