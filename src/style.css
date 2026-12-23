@@ -1908,9 +1908,12 @@ body { height: 100dvh; min-height: 0; overflow: hidden !important; }
 
 /* Rolagem temática: madeira e ferragens, reservada às listas longas solicitadas. */
 .wood-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #9a7041 #21170f;
+  /* No Chromium, as regras WebKit abaixo desenham a barra temática.
+     Firefox recebe o fallback separado mais abaixo. */
+  scrollbar-width: auto;
+  scrollbar-color: auto;
   scrollbar-gutter: stable;
+  overflow-y: auto !important;
 }
 .wood-scroll::-webkit-scrollbar {
   width: 18px;
@@ -1987,4 +1990,42 @@ body { height: 100dvh; min-height: 0; overflow: hidden !important; }
 }
 .wood-scroll::-webkit-scrollbar-corner {
   background: #21170f;
+}
+
+
+/* Força a barra customizada nos navegadores Chromium.
+   scrollbar-color/width não podem sobrescrever os pseudo-elementos WebKit. */
+.wood-scroll {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+  overflow-y: auto !important;
+}
+.wood-scroll::-webkit-scrollbar {
+  display: block !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+.wood-scroll::-webkit-scrollbar-track {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 9px, rgba(12,7,3,.28) 10px 11px),
+    linear-gradient(90deg,#24170e,#51351e 35%,#2b1b10 72%,#1b120b) !important;
+  border: 1px solid #4b3522 !important;
+  border-radius: 7px !important;
+}
+.wood-scroll::-webkit-scrollbar-thumb {
+  background:
+    linear-gradient(90deg,rgba(255,224,154,.22),transparent 24%,rgba(20,10,4,.28) 76%,rgba(255,224,154,.12)),
+    repeating-linear-gradient(0deg,#9a7041 0 8px,#80552f 9px 11px,#a47b4a 12px 18px) !important;
+  border: 2px solid #2b1b10 !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 0 0 1px #c49a60, 0 0 2px #080604 !important;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .wood-scroll {
+    scrollbar-width: thin !important;
+    scrollbar-color: #9a7041 #21170f !important;
+  }
+}
+@media (max-width: 760px) {
+  .wood-scroll::-webkit-scrollbar { width: 14px !important; }
 }
