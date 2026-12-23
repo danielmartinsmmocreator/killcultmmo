@@ -8,6 +8,12 @@ function clearCurrentFloor(campaign: Campaign): void {
   campaign.battle.debugSetOutcome('victory');
 }
 
+function selectThreeHeroes(campaign: Campaign): void {
+  const selected = campaign.party.slice(0, 3);
+  const positions = Object.fromEntries(selected.map((hero) => [hero.uid, { ...hero.position }]));
+  if (!campaign.configureParty(selected.map((hero) => hero.uid), positions)) throw new Error('Não foi possível selecionar os heróis do teste.');
+}
+
 describe('Mercador Errante', () => {
   it('tem 5% de chance de aparecer antes de um andar comum', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.04);
@@ -56,6 +62,7 @@ describe('Mercador Errante', () => {
   it('persiste a visita e os bônus no snapshot e os remove ao encerrar a expedição', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.04);
     const campaign = new Campaign(CAMPAIGN_FLOORS.slice(0, 3));
+    selectThreeHeroes(campaign);
     clearCurrentFloor(campaign);
     campaign.advance();
     campaign.debugAddGold(10000);
