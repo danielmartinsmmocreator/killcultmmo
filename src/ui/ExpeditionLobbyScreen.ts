@@ -21,16 +21,11 @@ type CoopMember = {
 type CoopInvite = {
   id: string;
   room_id: string;
-  guild_name: string;
-  guild_tag: string;
   inviter_nickname: string;
   created_at: string;
 };
 type CoopRoom = {
   id: string;
-  guild_id: string;
-  guild_name: string;
-  guild_tag: string;
   leader_user_id: string;
   status: 'lobby' | 'prepared' | 'cancelled';
   max_players: number;
@@ -207,7 +202,7 @@ export class ExpeditionLobbyScreen {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border-radius:8px;background:#0f172a;';
         const info = document.createElement('span');
-        info.textContent = '[' + invite.guild_tag + '] ' + invite.guild_name + ' · convite de ' + invite.inviter_nickname;
+        info.textContent = 'Convite de ' + invite.inviter_nickname + ' para uma expedição cooperativa';
         row.append(info,
           this.button('Aceitar', () => this.perform(async () => {
             await this.rpc('respond_coop_expedition_invite', { p_invite_id: invite.id, p_accept: true });
@@ -225,16 +220,16 @@ export class ExpeditionLobbyScreen {
     if (!room) {
       const create = this.section('Formar um grupo');
       const description = document.createElement('p');
-      description.textContent = 'Crie uma sala para convidar membros da sua guilda. Cada jogador escolherá um herói entre seus cinco personagens. O grupo pode ter até 3 jogadores.';
+      description.textContent = 'Crie uma sala e convide qualquer jogador pelo nickname. Cada participante escolherá um herói entre seus cinco personagens. O grupo pode ter até 3 jogadores.';
       description.style.cssText = 'margin:0;color:#cbd5e1;line-height:1.5;';
       create.append(description, this.button('Criar sala cooperativa', () => this.perform(async () => {
         await this.rpc('create_coop_expedition_room');
-      }, 'Sala criada! Agora convide os membros da sua guilda.')));
+      }, 'Sala criada! Agora convide outros jogadores pelo nickname.')));
       page.append(create);
     } else {
       const isLeader = room.leader_user_id === this.userId;
       const ownMember = room.members.find((member) => member.user_id === this.userId);
-      const lobby = this.section('[' + room.guild_tag + '] ' + room.guild_name);
+      const lobby = this.section('Expedição cooperativa');
       const status = document.createElement('p');
       status.textContent = this.session
         ? 'SESSÃO COOPERATIVA ATIVA · Andar ' + this.session.current_floor + ' · Rodada ' + this.session.turn_number + ' · revisão ' + this.session.state_version
@@ -357,7 +352,7 @@ export class ExpeditionLobbyScreen {
         const invite = document.createElement('div');
         invite.style.cssText = 'display:grid;gap:8px;padding-top:8px;border-top:1px solid #334155;';
         const nicknameLabel = document.createElement('label');
-        nicknameLabel.textContent = 'Convidar membro da guilda pelo nickname';
+        nicknameLabel.textContent = 'Convidar jogador pelo nickname';
         nicknameLabel.style.cssText = 'display:grid;gap:6px;color:#cbd5e1;font-size:.88rem;';
         const nickname = document.createElement('input');
         nickname.placeholder = 'Nickname exato';
