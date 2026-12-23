@@ -12,6 +12,7 @@ function selectThreeHeroes(campaign: Campaign): void {
   const selected = campaign.party.slice(0, 3);
   const positions = Object.fromEntries(selected.map((hero) => [hero.uid, { ...hero.position }]));
   if (!campaign.configureParty(selected.map((hero) => hero.uid), positions)) throw new Error('Não foi possível selecionar os heróis do teste.');
+  campaign.syncActiveEncounter();
 }
 
 describe('Mercador Errante', () => {
