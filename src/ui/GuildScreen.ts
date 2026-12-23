@@ -474,7 +474,7 @@ export class GuildScreen {
       const chat = this.section('Chat da guilda');
       chat.dataset.guildTab = 'chat';
       const chatMessages = document.createElement('div');
-      chatMessages.style.cssText = 'display:grid;gap:7px;max-height:340px;overflow-y:auto;padding:4px;';
+      chatMessages.style.cssText = 'display:grid;gap:7px;max-height:none;overflow:hidden;padding:4px;';
       this.chatMessagesRoot = chatMessages;
       this.renderChatMessages(chatMessages);
       const composer = document.createElement('form');
