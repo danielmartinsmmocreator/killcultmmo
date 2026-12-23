@@ -1,5 +1,5 @@
 import type { Campaign, CampaignStatus, MerchantService } from '../game/core/Campaign';
-import { MERCHANT_ENCOUNTER_CHANCE, MERCHANT_SERVICE_PRICES } from '../game/core/Campaign';
+import { MERCHANT_SERVICE_PRICES } from '../game/core/Campaign';
 import type { CooperativeBattleAction, GameState } from '../game/core/GameState';
 import type { BattlePhase, EncounterType, Unit } from '../game/types';
 import { xpRequiredForNextLevel } from '../game/core/progression';
