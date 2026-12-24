@@ -59,6 +59,7 @@ export class CooperativeBattleRuntime {
   async start(): Promise<void> {
     this.panelRoot.replaceChildren(this.message('Conectando à expedição cooperativa...'));
     const campaign = new Campaign(undefined, (event) => {
+      if (event.kind !== 'kill' && event.kind !== 'death') return;
       if (!event.heroUid.startsWith('coop-')) return;
       const characterId = event.heroUid.slice('coop-'.length);
       if (!characterId || this.progressionEvents.some((queued) => queued.eventId === event.eventId)) return;
