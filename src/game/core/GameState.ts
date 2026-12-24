@@ -110,6 +110,8 @@ export class GameState {
   private readonly specialBossCycles = new Map<string, number>();
   /** Contador independente de ações do Gato Mistério neste encontro. */
   private readonly cheshireCycles = new Map<string, number>();
+  /** Herói secretamente afetado pela inversão de movimento do Curupira. */
+  private curupiraConfusedHeroUid: string | null = null;
   /** Posição original dos acompanhantes da Cuca, que ela pode ressuscitar enquanto viver. */
   private readonly cucaMinionSpawns = new Map<string, Position>();
   private currentPhase: BattlePhase = 'player';
@@ -598,7 +600,10 @@ export class GameState {
       return false;
     }
 
-    const option = this.findMoves(unit).find((move) => positionsEqual(move.position, destination));
+    const requestedDestination = unit.uid === this.curupiraConfusedHeroUid && this.isCurupiraEncounter()
+      ? { col: unit.position.col * 2 - destination.col, row: unit.position.row * 2 - destination.row }
+      : destination;
+    const option = this.findMoves(unit).find((move) => positionsEqual(move.position, requestedDestination));
     if (!option) return false;
 
     this.resetEffects();
@@ -854,6 +859,7 @@ export class GameState {
       frankensteinEnraged: this.frankensteinEnraged,
       specialBossCycles: [...this.specialBossCycles.entries()],
       cheshireCycles: [...this.cheshireCycles.entries()],
+      curupiraConfusedHeroUid: this.curupiraConfusedHeroUid,
       cucaMinionSpawns: [...this.cucaMinionSpawns.entries()].map(([uid, pos]) => [uid, { ...pos }]),
       phase: this.currentPhase,
       outcome: this.currentOutcome,
@@ -920,6 +926,9 @@ export class GameState {
     if (Array.isArray(saved.specialBossCycles)) for (const pair of saved.specialBossCycles) if (Array.isArray(pair) && typeof pair[0] === 'string' && Number.isInteger(pair[1])) this.specialBossCycles.set(pair[0], Number(pair[1]));
     this.cheshireCycles.clear();
     if (Array.isArray(saved.cheshireCycles)) for (const pair of saved.cheshireCycles) if (Array.isArray(pair) && typeof pair[0] === 'string' && Number.isInteger(pair[1])) this.cheshireCycles.set(pair[0], Number(pair[1]));
+    this.curupiraConfusedHeroUid = typeof saved.curupiraConfusedHeroUid === 'string' && this.heroRoster.some((hero) => hero.uid === saved.curupiraConfusedHeroUid)
+      ? saved.curupiraConfusedHeroUid
+      : null;
     this.cucaMinionSpawns.clear();
     if (Array.isArray(saved.cucaMinionSpawns)) for (const pair of saved.cucaMinionSpawns) if (Array.isArray(pair) && typeof pair[0] === 'string' && pair[1] && typeof pair[1] === 'object') this.cucaMinionSpawns.set(pair[0], pair[1] as Position);
     this.currentPhase = saved.phase as BattlePhase;
@@ -1126,6 +1135,9 @@ export class GameState {
       }
     }
     if (this.currentFloor === 80 && this.currentTurn % 3 === 0) this.teleportOzHeroes();
+    if (this.currentFloor === 45 && this.currentTurn % 2 === 0 && this.monsters.some((monster) => monster.definition.id === 'curupira')) {
+      this.rotateCurupiraConfusion();
+    }
     this.currentTurn += 1;
     this.currentPhase = 'player';
     this.addLog(`Turno ${this.currentTurn} começou. Sua vez.`, 'info');
@@ -1797,6 +1809,26 @@ export class GameState {
     return this.allUnits.find((unit) => unit.uid === uid) ?? null;
   }
 
+  private isCurupiraEncounter(): boolean {
+    return this.currentFloor === 45 && this.monsters.some((monster) => monster.definition.id === 'curupira');
+  }
+
+  /** Escolhe em segredo um herói; na troca, evita repetir o anterior quando possível. */
+  private chooseCurupiraConfusedHero(): void {
+    const livingHeroes = this.heroes;
+    if (livingHeroes.length === 0) {
+      this.curupiraConfusedHeroUid = null;
+      return;
+    }
+    const alternatives = livingHeroes.filter((hero) => hero.uid !== this.curupiraConfusedHeroUid);
+    const pool = alternatives.length > 0 ? alternatives : livingHeroes;
+    this.curupiraConfusedHeroUid = pool[Math.floor(Math.random() * pool.length)].uid;
+  }
+
+  private rotateCurupiraConfusion(): void {
+    this.chooseCurupiraConfusedHero();
+  }
+
   private findMoves(unit: Unit): ReachableCell[] {
     const size = sizeOf(unit.definition);
     // Casa bloqueada para esta unidade: obstáculo ou outra unidade (o próprio corpo é livre, pois
@@ -1874,6 +1906,7 @@ export class GameState {
     this.revealedSandTraps.clear();
     this.frankensteinEnraged = false;
     this.specialBossCycles.clear();
+    this.curupiraConfusedHeroUid = null;
     if (this.currentFloor === 55) {
       const occupied = new Set<string>([...battle.obstacles, ...battle.units.filter(isAlive).flatMap((unit) => unitCells(unit))].map((cell) => `${cell.col},${cell.row}`));
       const candidates: Position[] = [];
@@ -1903,6 +1936,9 @@ export class GameState {
     // Nada anunciado antes sobrevive a um reinício ou à troca de andar.
     this.intents = [];
     this.cheshireCycles.clear();
+    if (this.currentFloor === 45 && this.monsters.some((monster) => monster.definition.id === 'curupira')) {
+      this.chooseCurupiraConfusedHero();
+    }
     this.intentCounter = 0;
     this.resetEffects();
     if (firstBattle) this.logEntries = [];
