@@ -1133,7 +1133,17 @@ export class GameState {
         hero.trappedTurns = Math.max(0, (hero.trappedTurns ?? 0) - 1);
         if (hero.trappedTurns === 0) this.addLog(`${hero.definition.name} conseguiu se soltar da areia movediça!`, 'hero');
       }
+      if (isAlive(hero) && (hero.poisonedTurns ?? 0) > 0) {
+        const poisonDamage = Math.max(1, Math.ceil(hero.maxHp * 0.03));
+        this.dealDamage(hero, poisonDamage, 'monster', 'O veneno da Bruxa Má do Oeste corroeu', undefined, true);
+        hero.poisonedTurns = Math.max(0, (hero.poisonedTurns ?? 0) - 1);
+        if (hero.poisonedTurns === 0 && isAlive(hero)) {
+          this.addLog(`O veneno deixou de afetar ${hero.definition.name}.`, 'hero');
+        }
+      }
     }
+    this.updateOutcome();
+    if (this.isOver) return;
     if (this.currentFloor === 80 && this.currentTurn % 3 === 0) this.teleportOzHeroes();
     if (this.currentFloor === 45 && this.currentTurn % 2 === 0 && this.monsters.some((monster) => monster.definition.id === 'curupira')) {
       this.rotateCurupiraConfusion();
@@ -1368,6 +1378,16 @@ export class GameState {
 
     for (const target of targets) {
       this.dealDamage(target, attacker.damage, kind, `${attacker.definition.name} atacou`, attacker);
+      if (attacker.definition.id === 'wicked-witch' && isAlive(target) && target.definition.team === 'hero') {
+        const wasPoisoned = (target.poisonedTurns ?? 0) > 0;
+        target.poisonedTurns = 5;
+        this.addLog(
+          wasPoisoned
+            ? `${target.definition.name} foi atingido novamente e o veneno foi renovado por 5 turnos!`
+            : `${target.definition.name} foi envenenado pela Bruxa Má do Oeste por 5 turnos!`,
+          'monster',
+        );
+      }
     }
 
     return targets.length;
