@@ -59,7 +59,7 @@ import { chooseTelegraphTarget, createTelegraphIntent, selectTelegraphedAttack }
 type Listener = (event: GameEvent) => void;
 
 export type ProgressionPersistenceEvent =
-  | { eventId: string; kind: 'discover'; monsterId: string; floor: number }
+  | { eventId: string; kind: 'discover' | 'bestiary-kill'; monsterId: string; floor: number }
   | { eventId: string; kind: 'kill'; classId: string; heroUid: string; monsterId?: string; monsterMaxHp: number; monsterDamage: number; monsterRank: 'normal' | 'mini-boss' | 'boss'; floor?: number; expeditionId?: string }
   | { eventId: string; kind: 'death'; classId: string; heroUid: string };
 
@@ -1430,6 +1430,8 @@ export class GameState {
           this.addLog(`${attacker.definition.name} recebeu ${gained} XP pelo golpe final.`, 'hero');
           const rank = target.definition.rank ?? 'normal';
           this.onProgressionEvent?.({ eventId: crypto.randomUUID(), kind: 'kill', classId: attacker.definition.id, heroUid: attacker.uid, monsterId: target.definition.id, monsterMaxHp: target.definition.maxHp, monsterDamage: target.definition.damage, monsterRank: rank });
+        } else {
+          this.onProgressionEvent?.({ eventId: crypto.randomUUID(), kind: 'bestiary-kill', monsterId: target.definition.id, floor: 1 });
         }
       }
       // Chefe morto não executa o golpe que tinha anunciado.
