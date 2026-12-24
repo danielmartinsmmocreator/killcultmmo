@@ -552,16 +552,24 @@ export class SidePanel {
       'grid-template-columns:minmax(160px,30%) 1fr;' +
       'grid-template-rows:1fr auto;';
 
-    // Personagem (sempre à esquerda)
+    // Fundo da caixa ocupa toda a largura; fica atrás do personagem.
+    const speechBackground = el('div', 'merchant-speech-background');
+    speechBackground.style.cssText =
+      'position:absolute;left:0;right:0;bottom:0;height:clamp(68px,10vh,104px);' +
+      'box-sizing:border-box;background:#f7f2e8;' +
+      'border:3px solid #1a120c;box-shadow:0 -4px 12px #0008,inset 0 0 0 1px #fff8;' +
+      'z-index:1;pointer-events:none;';
+
+    // Personagem (sempre à esquerda), sobre o fundo da caixa.
     const portraitCol = el('div');
     portraitCol.style.cssText =
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
-      'padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:1;';
+      'padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:2;';
     const portrait = el('img') as HTMLImageElement;
     portrait.src = new URL('../assets/sprites/merchant-errant.png', import.meta.url).href;
     portrait.alt = 'Mercador Errante';
     portrait.style.cssText =
-      'display:block;width:min(100%,320px);height:auto;max-height:78vh;' +
+      'display:block;width:min(100%,360px);height:auto;max-height:88vh;' +
       'object-fit:contain;object-position:bottom center;' +
       'filter:drop-shadow(0 10px 18px #000c);';
     portraitCol.append(portrait);
@@ -613,7 +621,7 @@ export class SidePanel {
       const bubble = this.buildMerchantSpeech(
         'Aqui todos têm dinheiro e pouca expectativa de vida. Um ótimo lugar para vender, não? Sinto-me longe das pão-durices...',
       );
-      stage.append(portraitCol, center, bubble);
+      stage.append(speechBackground, portraitCol, center, bubble);
       this.merchantModal.replaceChildren(stage);
       return;
     }
@@ -722,7 +730,7 @@ export class SidePanel {
         ? 'Negócio é negócio… mas só o líder da caravana fecha a conta.'
         : 'Escolhe com calma. Depois que eu sumir, o preço sobe — ou some de vez.',
     );
-    stage.append(portraitCol, center, shopSpeech);
+    stage.append(speechBackground, portraitCol, center, shopSpeech);
     this.merchantModal.replaceChildren(stage);
   }
 
@@ -730,25 +738,21 @@ export class SidePanel {
   private buildMerchantSpeech(text: string): HTMLElement {
     const bubble = el('div', 'merchant-speech');
     bubble.style.cssText =
-      'grid-column:1 / -1;grid-row:2;position:relative;z-index:2;' +
-      'margin:0 12px 12px 12px;padding:14px 20px 14px 24px;' +
-      'background:#f7f2e8;color:#1a120c;' +
-      'border:3px solid #1a120c;border-radius:2px 16px 16px 2px;' +
-      'box-shadow:4px 4px 0 #0008, inset 0 0 0 1px #fff8;' +
+      'grid-column:1 / -1;grid-row:2;position:relative;z-index:3;' +
+      'width:100%;box-sizing:border-box;align-self:end;' +
+      'margin:0;padding:clamp(14px,2vh,22px) clamp(18px,2.4vw,36px);' +
+      'background:transparent;color:#1a120c;' +
       'font-family:Georgia,"Times New Roman",serif;' +
-      'font-size:clamp(13px,2vw,17px);line-height:1.5;font-weight:600;';
+      'font-size:clamp(17px,1.65vw,23px);line-height:1.4;font-weight:700;';
 
     const tail = el('div');
     tail.style.cssText =
-      'position:absolute;left:-1px;top:-12px;width:0;height:0;' +
-      'border-left:16px solid transparent;border-bottom:14px solid #1a120c;';
+      'display:none;';
     const tailInner = el('div');
-    tailInner.style.cssText =
-      'position:absolute;left:3px;top:-8px;width:0;height:0;' +
-      'border-left:12px solid transparent;border-bottom:10px solid #f7f2e8;';
+    tailInner.style.cssText = 'display:none;';
 
     const line = el('p', undefined, text);
-    line.style.cssText = 'margin:0;';
+    line.style.cssText = 'position:relative;margin:0;max-width:100%;';
     bubble.append(tail, tailInner, line);
     return bubble;
   }
