@@ -47,6 +47,7 @@ export class Campaign {
   private generationSeed: string | null = null;
   private floorIndex = 0;
   private cooperativeMode: boolean;
+  private readonly onProgressionDiscovery?: (event: ProgressionPersistenceEvent) => void;
   private partyUnits: Unit[];
   private readonly persistedCharacterIds = new Map<string, string>();
   private activePartyUids: string[] = [];
@@ -94,6 +95,7 @@ export class Campaign {
     this.generationSeed = generationSeed ?? (this.proceduralGenerationEnabled ? createExpeditionGenerationSeed() : null);
     this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.cooperativeMode = cooperativeMode;
+    this.onProgressionDiscovery = onProgressionEvent;
     this.partyUnits = createParty();
     this.retainedItemIds = new Set(this.inventory.instanceIds);
     this.activePartyUids = this.partyUnits.map((hero) => hero.uid);
@@ -107,7 +109,7 @@ export class Campaign {
           damagePercent: this.merchantBuffs.damagePercent,
         };
       },
-      (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' ? { floor: this.floorNumber } : {}) }),
+      (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' || event.kind === 'discover' ? { floor: this.floorNumber } : {}) }),
     );
     this.battle.subscribe(() => {
       this.collectMonsterRewards();
@@ -736,6 +738,12 @@ export class Campaign {
   /** Encontro do andar atual, com o grupo atual. Usado pelo GameState ao iniciar e reiniciar. */
   private createEncounter(): BattleSetup {
     const config = this.floor;
+    const discovered = new Set<string>();
+    for (const monster of config.monsters) {
+      if (discovered.has(monster.id)) continue;
+      discovered.add(monster.id);
+      this.onProgressionDiscovery?.({ eventId: crypto.randomUUID(), kind: 'discover', monsterId: monster.id, floor: config.floor });
+    }
     const setup = buildEncounter(config, this.activeParty, this.cooperativeMode ? COOPERATIVE_MONSTER_SCALING : { hp: 1, damage: 1 });
     return {
       ...setup,
