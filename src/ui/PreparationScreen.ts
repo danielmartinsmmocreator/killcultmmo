@@ -550,8 +550,8 @@ export class PreparationScreen {
     right.append(heroStrip);
 
     const equipmentCard = document.createElement('section');
-    equipmentCard.className = 'inventory-window-content';
-    equipmentCard.style.cssText = STYLE.card;
+    equipmentCard.className = 'inventory-window-content inventory-content-layout';
+    equipmentCard.style.cssText = STYLE.card + 'display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;';
     const equipmentTitle = document.createElement('h2');
     equipmentTitle.textContent = this.inventoryView === 'catalog' ? 'Catálogo de itens' : `Equipamentos · ${this.selectedHero.definition.name}`;
     equipmentTitle.style.cssText = 'margin:0 0 10px;font-size:1.15rem;';
@@ -867,7 +867,8 @@ export class PreparationScreen {
     inventoryWindow.className = 'inventory-window';
     inventoryWindow.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;overflow:hidden;padding:12px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);';
     const inventoryDialog = document.createElement('div');
-    inventoryDialog.style.cssText = 'width:min(760px,100%);max-height:calc(100dvh - 24px);flex:0 1 auto;overflow:hidden;margin:auto;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;';
+    inventoryDialog.className = 'inventory-dialog';
+    inventoryDialog.style.cssText = 'width:min(760px,100%);height:min(90dvh,900px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0;flex:0 1 auto;overflow:hidden;margin:auto;background:#0f172a;border:1px solid #8b5cf6;padding:12px;box-shadow:0 20px 70px #000a;box-sizing:border-box;';
     const inventoryHeader = document.createElement('div');
     inventoryHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;';
     const inventoryWindowTitle = document.createElement('strong');
