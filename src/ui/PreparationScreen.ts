@@ -637,7 +637,7 @@ export class PreparationScreen {
     });
     const items = document.createElement('div');
     items.className = 'wood-scroll inventory-items-scroll';
-    items.style.cssText = 'display:grid;gap:6px;overflow-y:auto;max-height:min(54dvh,560px);padding:2px 10px 8px 2px;';
+    items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));grid-auto-rows:max-content;align-items:stretch;align-content:start;gap:8px;min-width:0;overflow-y:auto;max-height:min(54dvh,560px);padding:2px 10px 16px 2px;box-sizing:border-box;';
     const equippedItemIds = new Set(this.campaign.party.flatMap((hero) => Object.values(hero.equipment ?? {}).filter((id): id is string => Boolean(id))));
     const filteredItems = [...this.campaign.inventory.items]
       .filter((item) => {
@@ -687,7 +687,7 @@ export class PreparationScreen {
       card.type = 'button';
       card.title = def.name + ' · Clique para ver detalhes';
       card.setAttribute('aria-label', def.name + ' · ' + (rarityLabels[rarity] ?? 'COMUM') + ' · Ver detalhes');
-      card.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid ' + rarityColors[rarity] + ';border-radius:9px;background:linear-gradient(160deg,#263449,#111827);color:#f8fafc;cursor:pointer;text-align:center;';
+      card.style.cssText = 'position:relative;z-index:0;width:100%;min-width:0;min-height:120px;height:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:9px 6px;border:1px solid ' + rarityColors[rarity] + ';border-radius:9px;background:linear-gradient(160deg,#263449,#111827);color:#f8fafc;cursor:pointer;text-align:center;';
       const iconFrame = document.createElement('span');
       iconFrame.style.cssText = 'position:relative;width:68px;height:68px;display:flex;align-items:center;justify-content:center;border:1px solid #475569;border-radius:7px;background:#0b1220;image-rendering:pixelated;';
       const equippedInstanceId = this.inventoryView === 'character' ? this.selectedHero.equipment?.[def.slot] : undefined;
