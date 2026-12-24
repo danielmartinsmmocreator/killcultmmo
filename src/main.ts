@@ -210,7 +210,7 @@ function readPendingProgressionEvents(userId: string): ProgressionPersistenceEve
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((event): event is ProgressionPersistenceEvent => {
       if (event === null || typeof event !== 'object' || typeof event.eventId !== 'string') return false;
-      if (event.kind === 'discover') {
+      if (event.kind === 'discover' || event.kind === 'bestiary-kill') {
         return typeof event.monsterId === 'string' &&
           Number.isInteger(event.floor) && event.floor >= 1 && event.floor <= 100;
       }
@@ -253,11 +253,11 @@ async function flushPendingProgressionEvents(): Promise<void> {
       const pending = readPendingProgressionEvents(userId);
       const event = pending[0];
       if (!event) break;
-      if (event.kind === 'discover') {
+      if (event.kind === 'discover' || event.kind === 'bestiary-kill') {
         const { error: bestiaryError } = await supabase!.rpc('record_player_bestiary_event', {
           p_event_id: event.eventId,
           p_monster_id: event.monsterId,
-          p_event_kind: 'discover',
+          p_event_kind: event.kind === 'discover' ? 'discover' : 'kill',
           p_floor: event.floor,
         });
         if (bestiaryError) {
@@ -325,7 +325,7 @@ async function flushPendingProgressionEvents(): Promise<void> {
 }
 
 async function persistProgressionEvent(event: ProgressionPersistenceEvent): Promise<void> {
-  if (!activeUserId || (!campaign && event.kind !== 'discover')) return;
+  if (!activeUserId || (!campaign && event.kind !== 'discover' && event.kind !== 'bestiary-kill')) return;
   const persistedEvent: ProgressionPersistenceEvent = event.kind === 'kill' && event.monsterRank === 'boss'
     ? { ...event, expeditionId: activeExpeditionId ?? undefined }
     : event;
