@@ -249,7 +249,9 @@ export class BestiaryScreen {
       rank.textContent = RANK_LABELS[selected.rank ?? 'normal'];
       nameBlock.append(name, rank);
       heading.append(portrait, nameBlock);
+      detail.append(heading);
 
+      if (record.kill_count > 0) {
       const stats = document.createElement('div');
       stats.className = 'bestiary-stats';
       const stat = (label: string, value: string | number): HTMLElement => {
@@ -288,10 +290,18 @@ export class BestiaryScreen {
           lore.append(line);
         });
       }
+      } else {
+        const firstEncounter = document.createElement('div');
+        firstEncounter.className = 'bestiary-lore';
+        const hint = document.createElement('p');
+        hint.textContent = `Primeiro encontro registrado no andar ${record.first_seen_floor}. Derrote esta criatura para revelar seus atributos e seu padrão de combate.`;
+        firstEncounter.append(hint);
+        detail.append(firstEncounter);
+      }
       const footer = document.createElement('div');
       footer.className = 'bestiary-footer';
       footer.textContent = `ABATES REGISTRADOS: ${record.kill_count.toLocaleString('pt-BR')}`;
-      detail.append(heading, stats, lore, footer);
+      detail.append(footer);
     }
     content.append(listPanel, detail);
     shell.append(header, summary, regionNav, content);
