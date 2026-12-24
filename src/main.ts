@@ -172,7 +172,7 @@ function showPreparation(resetCampaign = false): void {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) window.alert('Não foi possível sair: ' + error.message);
-  }, Math.floor(playerHighestBossFloor / 10), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions, showBestiary);
+  }, Math.floor(playerHighestBossFloor / 10), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions, showBestiary, persistDebugHeroLevel);
 }
 
 async function showBestiary(): Promise<void> {
@@ -343,7 +343,7 @@ async function persistProgressionEvent(event: ProgressionPersistenceEvent): Prom
   await flushPendingProgressionEvents();
 }
 
-async function persistAttributeAllocation(classId: string, attribute: 'strength' | 'vitality' | 'defense', points: number): Promise<boolean> {
+async function persistDebugHeroLevel(classId: string, level: number): Promise<boolean> {\n  if (!supabase || !isGameMaster || !campaign) return false;\n  const characterId = campaign.getPersistedCharacterId(classId);\n  if (!characterId) return false;\n  const { error } = await supabase.rpc('game_master_set_character_level', { p_character_id: characterId, p_level: level });\n  if (error) { console.error('Falha ao definir nível via GM:', error.message); window.alert('Não foi possível salvar o nível do personagem no servidor.'); return false; }\n  return true;\n}\n\nasync function persistAttributeAllocation(classId: string, attribute: 'strength' | 'vitality' | 'defense', points: number): Promise<boolean> {
   if (!supabase || !campaign) return false;
   const characterId = campaign.getPersistedCharacterId(classId);
   if (!characterId) {
