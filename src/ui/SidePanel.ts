@@ -81,6 +81,8 @@ export class SidePanel {
   private readonly attributesButton = el('button', 'btn-open-attributes', 'Atributos');
   private readonly attributesModal = el('div', 'attributes-modal');
   private readonly merchantModal = el('div', 'merchant-modal');
+  private readonly oracleModal = el('div', 'oracle-modal');
+  private oracleActionPending = false;
   private attributesOpen = false;
   private pendingAttributeBatch: number | null = null;
   private readonly specialConfirmModal = el('div', 'special-confirm-modal');
@@ -146,8 +148,9 @@ export class SidePanel {
   private cooperativeStatusText = '';
   private readonly cooperativeMode: boolean;
   private cooperativeLeader = true;
+  private readonly onOracleSacrifice?: (classId: string, persistentItemId: string) => Promise<boolean>;
 
-  constructor(root: HTMLElement, campaign: Campaign, onRestart?: () => void, onAllocateAttribute?: (classId: string, attribute: AttributeName, points: number) => Promise<boolean>, onFloorChange?: (floor: number) => void, onActivity?: (floor: number) => void, onExtract?: () => Promise<void>, onRetreat?: () => Promise<void>, isGameMaster = false, onCooperativeAction?: (action: CooperativeBattleAction) => void, cooperativeMode = false) {
+  constructor(root: HTMLElement, campaign: Campaign, onRestart?: () => void, onAllocateAttribute?: (classId: string, attribute: AttributeName, points: number) => Promise<boolean>, onFloorChange?: (floor: number) => void, onActivity?: (floor: number) => void, onExtract?: () => Promise<void>, onRetreat?: () => Promise<void>, isGameMaster = false, onCooperativeAction?: (action: CooperativeBattleAction) => void, cooperativeMode = false, onOracleSacrifice?: (classId: string, persistentItemId: string) => Promise<boolean>) {
     this.campaign = campaign;
     this.state = campaign.battle;
     this.isGameMaster = isGameMaster;
@@ -160,6 +163,7 @@ export class SidePanel {
     this.onCooperativeAction = onCooperativeAction;
     this.cooperativeMode = cooperativeMode;
     this.cooperativeLeader = !cooperativeMode;
+    this.onOracleSacrifice = onOracleSacrifice;
 
     const title = el('h1', undefined, 'KillCult MMO');
 
@@ -253,7 +257,9 @@ export class SidePanel {
 
     this.merchantModal.hidden = true;
     this.merchantModal.style.cssText = 'position:fixed;inset:0;z-index:5000;display:none;place-items:center;box-sizing:border-box;padding:16px;background:rgba(7,8,12,.9);';
-    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.merchantModal);
+    this.oracleModal.hidden = true;
+    this.oracleModal.style.cssText = 'position:fixed;inset:0;z-index:5100;display:none;place-items:center;box-sizing:border-box;padding:16px;background:rgba(4,9,16,.88);';
+    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.merchantModal, this.oracleModal);
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
@@ -282,6 +288,7 @@ export class SidePanel {
     this.unsubscribe = null;
     this.boardActions.remove();
     this.merchantModal.remove();
+    this.oracleModal.remove();
     this.devSettingsButton.remove();
     this.devPanel.remove();
   }
@@ -300,9 +307,10 @@ export class SidePanel {
     addButton('Simular encontro…', () => {
       const options = [
         '1 — Mercador Errante',
+        '2 — Oráculo das Profundezas',
         ...CAMPAIGN_FLOORS.map((floor, index) => {
           const rank = floor.type === 'boss' ? 'Chefe' : floor.type === 'mini-boss' ? 'Mini-chefe' : 'Comum';
-          return `${index + 2} — Andar ${floor.floor}: ${floor.name} (${rank})`;
+          return `${index + 3} — Andar ${floor.floor}: ${floor.name} (${rank})`;
         }),
       ];
       const choice = window.prompt(
@@ -318,8 +326,11 @@ export class SidePanel {
       if (selected === 1) {
         this.campaign.debugSimulateMerchant();
         this.transitionScheduled = false;
+      } else if (selected === 2) {
+        this.campaign.debugSimulateOracle();
+        this.transitionScheduled = false;
       } else {
-        const floorNumber = selected - 1;
+        const floorNumber = selected - 2;
         if (!this.campaign.debugJumpToFloor(floorNumber)) {
           window.alert('Não foi possível carregar esse encontro.');
           return;
@@ -485,7 +496,7 @@ export class SidePanel {
         }
       }, 1200);
     }
-    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true) && !this.campaign.hasPendingMerchant;
+    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true) && !this.campaign.hasPendingMerchant && !this.campaign.hasPendingOracle;
     const floor = this.campaign.floorNumber;
     this.goldEl.textContent = `🪙 Ouro: ${this.campaign.gold}`;
 
@@ -511,9 +522,10 @@ export class SidePanel {
     if (this.cooperativeMode && status === 'floor-cleared') this.advanceButton.textContent = this.cooperativeLeader ? 'Continuar para o próximo andar' : 'Aguardando o líder avançar';
     this.boardActions.hidden = this.advanceButton.hidden && this.extractButton.hidden;
     this.retreatButton.hidden = this.cooperativeMode || status === 'defeated' || status === 'completed';
-    this.retreatButton.disabled = this.campaign.hasPendingMerchant;
+    this.retreatButton.disabled = this.campaign.hasPendingMerchant || this.campaign.hasPendingOracle;
     this.renderTelegraphs();
     this.renderMerchant();
+    this.renderOracle();
 
     const selected = this.state.selectedUnit;
     const targeting = this.state.targeting;
@@ -770,6 +782,64 @@ export class SidePanel {
     // Somente o painel de mercadorias permanece visível nesta etapa.
     stage.append(center);
     this.merchantModal.replaceChildren(stage);
+  }
+
+  /** Oferta do Oráculo: sacrificar um equipamento permanente em troca de um nível. */
+  private renderOracle(): void {
+    if (!this.campaign.hasPendingOracle) {
+      this.oracleActionPending = false;
+      this.oracleModal.hidden = true;
+      this.oracleModal.style.display = 'none';
+      this.oracleModal.replaceChildren();
+      return;
+    }
+    this.oracleModal.hidden = false;
+    this.oracleModal.style.display = 'grid';
+    const panel = el('section');
+    panel.style.cssText = 'width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(18px,3vw,30px);background:linear-gradient(155deg,#172b3c,#09131f 72%);border:2px solid #4c9bb0;box-shadow:0 18px 60px #000c,inset 0 0 24px #397d8a22;color:#e4f5f7;font-family:Georgia,serif;';
+    const eyebrow = el('p', undefined, 'ENCONTRO RARO · ORÁCULO DAS PROFUNDEZAS');
+    eyebrow.style.cssText = 'margin:0 0 10px;text-align:center;color:#75c9d7;font-size:11px;font-weight:900;letter-spacing:.16em;';
+    const title = el('h2', undefined, 'Um nível por uma relíquia');
+    title.style.cssText = 'margin:0 0 12px;text-align:center;color:#e3fbff;font-size:clamp(22px,4vw,30px);';
+    const intro = el('p', undefined, 'As águas antigas oferecem poder em troca de um preço. Escolha um equipamento vestido: ele será destruído permanentemente, e o herói que o entregar receberá 1 nível e 3 pontos de atributo.');
+    intro.style.cssText = 'margin:0 auto 18px;max-width:590px;text-align:center;color:#b7d3dc;font-size:14px;line-height:1.55;';
+    const options = this.campaign.getOracleSacrificeOptions();
+    const list = el('div');
+    list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;';
+    const slotLabels: Record<string,string> = { chest:'Peitoral', boots:'Botas', helmet:'Capacete', amulet:'Amuleto', weapon:'Arma', 'off-hand':'Mão secundária', ring:'Anel' };
+    if (options.length === 0) {
+      const empty = el('p', undefined, 'O Oráculo não encontrou equipamentos permanentes vestidos que possam ser oferecidos. Você pode seguir sem fazer um sacrifício.');
+      empty.style.cssText = 'padding:18px;text-align:center;color:#d2e2e8;background:#0a1a27;border:1px solid #315467;line-height:1.5;';
+      list.append(empty);
+    }
+    for (const option of options) {
+      const button = el('button');
+      button.type = 'button';
+      button.disabled = this.oracleActionPending || !this.onOracleSacrifice || (this.cooperativeMode && !this.cooperativeLeader);
+      button.style.cssText = 'padding:13px;text-align:left;background:linear-gradient(180deg,#1e3c50,#102434);border:1px solid #4c9bb0;color:#e8f8fb;cursor:pointer;display:flex;flex-direction:column;gap:5px;opacity:'+(button.disabled?'.55':'1')+';';
+      button.append(el('strong', undefined, `${option.heroName} · Nível ${option.heroLevel}`),el('span', undefined, option.itemName),el('small', undefined, slotLabels[option.slot] ?? option.slot));
+      button.addEventListener('click', async () => {
+        if (this.oracleActionPending || !this.onOracleSacrifice) return;
+        const confirmed = window.confirm(`Sacrificar ${option.itemName} de ${option.heroName}? O item será destruído permanentemente. ${option.heroName} receberá 1 nível e 3 pontos de atributo.`);
+        if (!confirmed) return;
+        this.oracleActionPending = true;
+        button.disabled = true;
+        button.textContent = 'O Oráculo está realizando a troca...';
+        const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
+        if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) { this.render(); return; }
+        this.oracleActionPending = false;
+        window.alert('Não foi possível concluir o sacrifício. O item foi mantido; tente novamente.');
+        this.render();
+      });
+      list.append(button);
+    }
+    const decline = el('button', undefined, 'Recusar a oferta e continuar');
+    decline.type = 'button';
+    decline.disabled = this.oracleActionPending || (this.cooperativeMode && !this.cooperativeLeader);
+    decline.style.cssText = 'display:block;width:100%;margin-top:16px;padding:12px;background:#15232d;border:1px solid #607b87;color:#d1e0e5;font-weight:800;cursor:pointer;';
+    decline.addEventListener('click', () => { if (this.campaign.continueAfterOracle()) this.render(); });
+    panel.append(eyebrow,title,intro,list,decline);
+    this.oracleModal.replaceChildren(panel);
   }
 
   /** Balão de fala estilo JRPG / Persona (base da tela). */
