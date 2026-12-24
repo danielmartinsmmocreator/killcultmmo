@@ -1,7 +1,7 @@
 import { CAMPAIGN_FLOORS, ENCOUNTER_LABELS } from '../data/encounters';
 import type { FloorConfig } from '../data/encounters';
 import type { BattleSetup } from '../data/battleSetup';
-import type { EncounterType, Position, Unit, UnitDefinition } from '../types';
+import type { EncounterType, EquipmentSlot, Position, Unit, UnitDefinition } from '../types';
 import { buildEncounter, createParty, prepareParty, validateFloor } from './encounter';
 import { createUnit } from '../data/battleSetup';
 import { HERO_DEFINITIONS } from '../data/heroes';
@@ -23,6 +23,18 @@ import { createExpeditionGenerationSeed, generateProceduralFloors, PROCEDURAL_GE
 export type CampaignStatus = 'fighting' | 'floor-cleared' | 'defeated' | 'completed';
 export type MerchantService = 'heal' | 'damage' | 'defense' | 'luck';
 export const MERCHANT_ENCOUNTER_CHANCE = 0.05;
+export const ORACLE_ENCOUNTER_CHANCE = 0.01;
+
+export interface OracleSacrificeOption {
+  heroUid: string;
+  classId: string;
+  heroName: string;
+  heroLevel: number;
+  instanceId: string;
+  persistentItemId: string;
+  itemName: string;
+  slot: EquipmentSlot;
+}
 export const MERCHANT_SERVICE_PRICES: Readonly<Record<MerchantService, number>> = Object.freeze({ heal: 1000, damage: 1500, defense: 1500, luck: 2500 });
 
 /** Multiplicadores fixos de dificuldade para expedições cooperativas. */
@@ -57,6 +69,7 @@ export class Campaign {
   private readonly rewardDrops: string[] = [];
   /** Visita e melhorias temporárias do Mercador Errante, válidas só nesta expedição. */
   private merchantPending = false;
+  private oraclePending = false;
   private merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
   private readonly merchantPurchased = new Set<'damage' | 'defense' | 'luck'>();
   /** Itens já consolidados em extrações anteriores; os novos são temporários até extrair. */
@@ -247,6 +260,7 @@ export class Campaign {
       rewardGold: this.rewardGold,
       rewardDrops: [...this.rewardDrops],
       merchantPending: this.merchantPending,
+      oraclePending: this.oraclePending,
       merchantBuffs: { ...this.merchantBuffs },
       merchantPurchased: [...this.merchantPurchased],
       inventory: this.inventory.exportSnapshot(),
@@ -281,6 +295,7 @@ export class Campaign {
     this.rewardGold = Number.isFinite(saved.rewardGold) ? Math.max(0, Number(saved.rewardGold)) : 0;
     this.rewardDrops.splice(0, this.rewardDrops.length, ...(Array.isArray(saved.rewardDrops) ? saved.rewardDrops.filter((item): item is string => typeof item === 'string') : []));
     this.merchantPending = saved.merchantPending === true;
+    this.oraclePending = saved.oraclePending === true;
     const savedMerchantBuffs = saved.merchantBuffs && typeof saved.merchantBuffs === 'object' ? saved.merchantBuffs as Record<string, unknown> : {};
     this.merchantBuffs = {
       damagePercent: Number.isFinite(savedMerchantBuffs.damagePercent) ? Math.max(0, Math.min(100, Number(savedMerchantBuffs.damagePercent))) : 0,
@@ -367,6 +382,23 @@ export class Campaign {
   // ---------- Consultas ----------
 
   get hasPendingMerchant(): boolean { return this.merchantPending; }
+  get hasPendingOracle(): boolean { return this.oraclePending; }
+
+  getOracleSacrificeOptions(): OracleSacrificeOption[] {
+    const options: OracleSacrificeOption[] = [];
+    for (const hero of this.activeParty) {
+      if (!hero.progression) continue;
+      for (const [slot, instanceId] of Object.entries(hero.equipment ?? {}) as [EquipmentSlot, string][]) {
+        if (!instanceId) continue;
+        const persistentItemId = this.inventory.persistentIdOf(instanceId);
+        const definitionId = this.inventory.definitionOf(instanceId);
+        const itemDefinition = definitionId ? ITEM_DEFINITIONS[definitionId] : undefined;
+        if (!persistentItemId || !itemDefinition || itemDefinition.slot !== slot) continue;
+        options.push({ heroUid: hero.uid, classId: hero.definition.id, heroName: hero.definition.name, heroLevel: hero.progression.level, instanceId, persistentItemId, itemName: itemDefinition.name, slot });
+      }
+    }
+    return options;
+  }
   get activeMerchantBuffs(): Readonly<{ damagePercent: number; defensePercent: number; luckMultiplier: number }> { return { ...this.merchantBuffs }; }
   hasPurchasedMerchantBuff(service: 'damage' | 'defense' | 'luck'): boolean { return this.merchantPurchased.has(service); }
 
@@ -514,8 +546,15 @@ export class Campaign {
     this.rewardGold = 0;
     this.rewardDrops.length = 0;
     prepareParty(this.activeParty);
-    // O mercador só pode surgir antes de um andar comum; nunca interrompe mini-chefes ou chefes.
-    this.merchantPending = rollMerchant && this.floor.type === 'normal' && Math.random() < MERCHANT_ENCOUNTER_CHANCE;
+    // Encontros aleatórios exclusivos: 5% Mercador e 1% Oráculo, apenas em andares comuns.
+    this.merchantPending = false;
+    this.oraclePending = false;
+    if (rollMerchant && !this.cooperativeMode && this.floor.type === 'normal') {
+      const roll = Math.random();
+      this.merchantPending = roll < MERCHANT_ENCOUNTER_CHANCE;
+      this.oraclePending = !this.merchantPending && roll < MERCHANT_ENCOUNTER_CHANCE + ORACLE_ENCOUNTER_CHANCE
+        && this.getOracleSacrificeOptions().length > 0;
+    }
     this.battle.loadEncounter(this.createEncounter());
     this.registerCurrentEncounterDiscoveries();
     return true;
@@ -526,6 +565,7 @@ export class Campaign {
     if (!Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > this.totalFloors) return false;
     this.floorIndex = floorNumber - 1;
     this.resetMerchantState();
+    this.oraclePending = false;
     this.rewardedMonsterUids.clear();
     this.rewardMessages.length = 0;
     this.rewardGold = 0;
@@ -560,8 +600,37 @@ export class Campaign {
   /** Abre o encontro do Mercador Errante manualmente, apenas para testes de Game Master. */
   debugSimulateMerchant(): void {
     this.resetMerchantState();
+    this.oraclePending = false;
     this.merchantPending = true;
     this.battle.notifyExternalStateChange();
+  }
+
+  /** Abre o encontro do Oráculo manualmente, apenas para testes de Game Master. */
+  debugSimulateOracle(): void {
+    this.resetMerchantState();
+    this.oraclePending = true;
+    this.battle.notifyExternalStateChange();
+  }
+
+  /** Atualiza o estado local somente depois da confirmação atômica do servidor. */
+  sacrificeOracleItem(heroUid: string, instanceId: string, slot: EquipmentSlot): boolean {
+    if (!this.oraclePending) return false;
+    const hero = this.activeParty.find((candidate) => candidate.uid === heroUid);
+    const option = this.getOracleSacrificeOptions().find((candidate) => candidate.heroUid === heroUid && candidate.instanceId === instanceId && candidate.slot === slot);
+    if (!hero?.progression || !option || hero.progression.level >= 999) return false;
+    if (!this.inventory.destroyEquippedItem(hero, slot)) return false;
+    hero.progression.level += 1;
+    hero.progression.unspentAttributePoints += 3;
+    this.oraclePending = false;
+    this.battle.notifyExternalStateChange();
+    return true;
+  }
+
+  continueAfterOracle(): boolean {
+    if (!this.oraclePending) return false;
+    this.oraclePending = false;
+    this.battle.notifyExternalStateChange();
+    return true;
   }
 
   /** Compra um serviço do mercador. Os três bônus são únicos por expedição; cura é instantânea. */
@@ -593,6 +662,7 @@ export class Campaign {
 
   private resetMerchantState(): void {
     this.merchantPending = false;
+    this.oraclePending = false;
     this.merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
     this.merchantPurchased.clear();
   }
