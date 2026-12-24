@@ -76,6 +76,19 @@ function showAuth(): void {
   new AuthScreen(panel);
 }
 
+async function persistOracleSacrifice(classId: string, inventoryItemId: string): Promise<boolean> {
+  if (!supabase || !campaign) return false;
+  const characterId = campaign.getPersistedCharacterId(classId);
+  if (!characterId) return false;
+  const { error } = await supabase.rpc('player_oracle_sacrifice_equipment', { p_character_id: characterId, p_inventory_item_id: inventoryItemId });
+  if (error) {
+    console.error('Falha ao concluir o sacrifício do Oráculo:', error);
+    window.alert(error.message.includes('nível máximo') ? 'Esse herói já atingiu o nível máximo.' : 'O servidor não conseguiu concluir a troca. O equipamento foi mantido.');
+    return false;
+  }
+  return true;
+}
+
 async function persistEquipmentChange(): Promise<boolean> {
   if (!supabase || !campaign) return false;
   const { error } = await supabase.rpc('save_player_equipment', {
@@ -635,7 +648,7 @@ function launchExpeditionBattle(restored = false): void {
   panel.replaceChildren();
   gameRoot.hidden = false;
   gameRoot.style.display = '';
-  sidePanel = new SidePanel(panel, campaign, () => { void finishExpeditionAndReturn(); }, persistAttributeAllocation, (floor) => { void persistExpeditionFloor(floor); }, syncExpeditionActivity, extractExpeditionAndReturn, retreatExpeditionAndReturn, isGameMaster);
+  sidePanel = new SidePanel(panel, campaign, () => { void finishExpeditionAndReturn(); }, persistAttributeAllocation, (floor) => { void persistExpeditionFloor(floor); }, syncExpeditionActivity, extractExpeditionAndReturn, retreatExpeditionAndReturn, isGameMaster, undefined, false, persistOracleSacrifice);
   unsubscribeSnapshot?.();
   unsubscribeSnapshot = campaign.battle.subscribe(() => persistCampaignSnapshot());
   game = new Phaser.Game({
