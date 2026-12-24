@@ -83,7 +83,6 @@ async function persistOracleSacrifice(classId: string, inventoryItemId: string):
   const { error } = await supabase.rpc('player_oracle_sacrifice_equipment', { p_character_id: characterId, p_inventory_item_id: inventoryItemId });
   if (error) {
     console.error('Falha ao concluir o sacrifício do Oráculo:', error);
-    window.alert(error.message.includes('nível máximo') ? 'Esse herói já atingiu o nível máximo.' : 'O servidor não conseguiu concluir a troca. O equipamento foi mantido.');
     return false;
   }
   return true;
