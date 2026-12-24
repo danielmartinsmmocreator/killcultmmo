@@ -557,6 +557,13 @@ export class Campaign {
     }
   }
 
+  /** Abre o encontro do Mercador Errante manualmente, apenas para testes de Game Master. */
+  debugSimulateMerchant(): void {
+    this.resetMerchantState();
+    this.merchantPending = true;
+    this.battle.notifyExternalStateChange();
+  }
+
   /** Compra um serviço do mercador. Os três bônus são únicos por expedição; cura é instantânea. */
   buyMerchantService(service: MerchantService): boolean {
     if (!this.merchantPending) return false;
