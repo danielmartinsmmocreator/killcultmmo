@@ -131,6 +131,8 @@ export interface Unit {
   petrified?: boolean;
   /** Turnos restantes preso em areia movediça; ainda pode atacar e usar habilidades. */
   trappedTurns?: number;
+  /** Turnos restantes de veneno aplicado pela Bruxa Má do Oeste. */
+  poisonedTurns?: number;
   /** Contador de ações da Medusa para petrificar a cada duas rodadas. */
   medusaCycle?: number;
   /** Estado do rodízio de ataques telegrafados (só existe se a definição tiver `telegraph`). */
