@@ -82,6 +82,7 @@ export class PreparationScreen {
   private readonly highestFloor: number;
   private readonly onOpenGuilds?: () => void;
   private readonly onOpenExpeditions?: () => void;
+  private readonly onOpenBestiary?: () => void;
   private readonly onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>;
   private readonly onResetBaseAttributes?: (classId: string) => Promise<boolean>;
   private readonly onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>;
@@ -93,7 +94,7 @@ export class PreparationScreen {
   private inventorySort: 'strength-desc' | 'strength-asc' | 'floor-desc' | 'floor-asc' | 'rarity-desc' | 'rarity-asc' = 'strength-desc';
   private devPanelOpen = false;
 
-  constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void) {
+  constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void, onOpenBestiary?: () => void) {
     this.root = root;
     this.campaign = campaign;
     this.onStart = onStart;
@@ -107,6 +108,7 @@ export class PreparationScreen {
     this.highestFloor = Math.max(1, Math.min(100, Math.floor(highestFloor)));
     this.onOpenGuilds = onOpenGuilds;
     this.onOpenExpeditions = onOpenExpeditions;
+    this.onOpenBestiary = onOpenBestiary;
     this.onAllocateBaseAttribute = onAllocateBaseAttribute;
     this.onResetBaseAttributes = onResetBaseAttributes;
     this.onBuyBaseAttributePoint = onBuyBaseAttributePoint;
@@ -421,6 +423,8 @@ export class PreparationScreen {
         if (label === 'Multiplayer') {
           multiplayerMenu.hidden = false;
           multiplayerMenu.style.display = 'flex';
+        } else if (label === 'Bestiário') {
+          this.onOpenBestiary?.();
         } else if (label === 'Itens') {
           this.inventoryView = 'catalog';
           this.inventoryOpen = true;
