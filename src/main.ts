@@ -6,6 +6,7 @@ import type { ProgressionPersistenceEvent } from './game/core/GameState';
 import { BattleScene } from './game/scenes/BattleScene';
 import { SidePanel } from './ui/SidePanel';
 import { PreparationScreen } from './ui/PreparationScreen';
+import { BestiaryScreen } from './ui/BestiaryScreen';
 import { AuthScreen, PasswordUpdateScreen } from './ui/AuthScreen';
 import { GuildScreen } from './ui/GuildScreen';
 import { ExpeditionLobbyScreen } from './ui/ExpeditionLobbyScreen';
@@ -170,7 +171,32 @@ function showPreparation(resetCampaign = false): void {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) window.alert('Não foi possível sair: ' + error.message);
-  }, Math.floor(playerHighestBossFloor / 10), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions);
+  }, Math.floor(playerHighestBossFloor / 10), async (range) => startExpedition((range - 1) * 10 + 1), isGameMaster, async (classId, attribute) => { const saved = await persistAttributeAllocation(classId, attribute, 1); return saved; }, resetBaseAttributes, buyBaseAttributePoint, playerHighestFloor, showGuilds, showExpeditions, showBestiary);
+}
+
+async function showBestiary(): Promise<void> {
+  const userId = activeUserId;
+  if (!supabase || !userId) return;
+
+  const loading = document.createElement('main');
+  loading.style.cssText = 'min-height:100dvh;display:grid;place-items:center;padding:24px;background:#17130f;color:#eadbb9;font-family:Georgia,serif;';
+  loading.textContent = 'Consultando os registros do bestiário...';
+  panel.replaceChildren(loading);
+
+  const { data, error } = await supabase
+    .from('player_bestiary')
+    .select('monster_id, first_seen_floor, kill_count')
+    .eq('user_id', userId);
+
+  if (activeUserId !== userId) return;
+  if (error) {
+    console.error('Falha ao carregar o bestiário:', error);
+    window.alert('Não foi possível carregar seu bestiário. Verifique a conexão e tente novamente.');
+    showPreparation();
+    return;
+  }
+
+  new BestiaryScreen(panel, data ?? [], () => showPreparation());
 }
 
 const PROGRESSION_QUEUE_PREFIX = 'killcult:pending-progression:';
@@ -182,20 +208,25 @@ function readPendingProgressionEvents(userId: string): ProgressionPersistenceEve
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((event): event is ProgressionPersistenceEvent =>
-      event !== null &&
-      typeof event === 'object' &&
-      typeof event.eventId === 'string' &&
-      typeof event.classId === 'string' &&
-      (event.kind === 'death' || (
-        event.kind === 'kill' &&
+    return parsed.filter((event): event is ProgressionPersistenceEvent => {
+      if (event === null || typeof event !== 'object' || typeof event.eventId !== 'string') return false;
+      if (event.kind === 'discover') {
+        return typeof event.monsterId === 'string' &&
+          Number.isInteger(event.floor) && event.floor >= 1 && event.floor <= 100;
+      }
+      if (event.kind === 'death') {
+        return typeof event.classId === 'string' && typeof event.heroUid === 'string';
+      }
+      return event.kind === 'kill' &&
+        typeof event.classId === 'string' &&
+        typeof event.heroUid === 'string' &&
+        (event.monsterId === undefined || typeof event.monsterId === 'string') &&
         typeof event.monsterMaxHp === 'number' &&
         typeof event.monsterDamage === 'number' &&
         (event.monsterRank === 'normal' || event.monsterRank === 'mini-boss' || event.monsterRank === 'boss') &&
         (event.floor === undefined || (Number.isInteger(event.floor) && event.floor >= 1 && event.floor <= 100)) &&
-        (event.expeditionId === undefined || typeof event.expeditionId === 'string')
-      ))
-    );
+        (event.expeditionId === undefined || typeof event.expeditionId === 'string');
+    });
   } catch (error) {
     console.error('Não foi possível ler a fila local de progressão:', error);
     return [];
@@ -222,10 +253,38 @@ async function flushPendingProgressionEvents(): Promise<void> {
       const pending = readPendingProgressionEvents(userId);
       const event = pending[0];
       if (!event) break;
+      if (event.kind === 'discover') {
+        const { error: bestiaryError } = await supabase!.rpc('record_player_bestiary_event', {
+          p_event_id: event.eventId,
+          p_monster_id: event.monsterId,
+          p_event_kind: 'discover',
+          p_floor: event.floor,
+        });
+        if (bestiaryError) {
+          console.error('Falha ao registrar descoberta no bestiário; o evento foi mantido na fila:', bestiaryError);
+          break;
+        }
+        const latest = readPendingProgressionEvents(userId).filter((queued) => queued.eventId !== event.eventId);
+        if (!writePendingProgressionEvents(userId, latest)) break;
+        continue;
+      }
+
       const characterId = campaign.getPersistedCharacterId(event.classId);
       if (!characterId) {
         console.error('Personagem sem ID persistido; evento de XP permanece na fila.');
         break;
+      }
+      if (event.kind === 'kill' && event.monsterId && typeof event.floor === 'number') {
+        const { error: bestiaryError } = await supabase!.rpc('record_player_bestiary_event', {
+          p_event_id: event.eventId,
+          p_monster_id: event.monsterId,
+          p_event_kind: 'kill',
+          p_floor: event.floor,
+        });
+        if (bestiaryError) {
+          console.error('Falha ao registrar abate no bestiário; o evento foi mantido na fila:', bestiaryError);
+          break;
+        }
       }
       if (event.kind === 'kill' && event.monsterRank === 'boss' && typeof event.floor === 'number' && Number.isInteger(event.floor) && typeof event.expeditionId === 'string') {
         const { error: bossError } = await supabase!.rpc('record_player_boss_victory', {
@@ -266,7 +325,7 @@ async function flushPendingProgressionEvents(): Promise<void> {
 }
 
 async function persistProgressionEvent(event: ProgressionPersistenceEvent): Promise<void> {
-  if (!activeUserId || !campaign) return;
+  if (!activeUserId || (!campaign && event.kind !== 'discover')) return;
   const persistedEvent: ProgressionPersistenceEvent = event.kind === 'kill' && event.monsterRank === 'boss'
     ? { ...event, expeditionId: activeExpeditionId ?? undefined }
     : event;
