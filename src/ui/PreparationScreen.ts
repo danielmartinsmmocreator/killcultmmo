@@ -86,6 +86,7 @@ export class PreparationScreen {
   private readonly onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>;
   private readonly onResetBaseAttributes?: (classId: string) => Promise<boolean>;
   private readonly onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>;
+  private readonly onSetHeroLevel?: (classId: string, level: number) => Promise<boolean>;
   private message = '';
   private inventoryOpen = false;
   private inventoryView: 'character' | 'catalog' = 'character';
@@ -94,7 +95,7 @@ export class PreparationScreen {
   private inventorySort: 'strength-desc' | 'strength-asc' | 'floor-desc' | 'floor-asc' | 'rarity-desc' | 'rarity-asc' = 'strength-desc';
   private devPanelOpen = false;
 
-  constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void, onOpenBestiary?: () => void) {
+  constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void, onOpenBestiary?: () => void, onSetHeroLevel?: (classId: string, level: number) => Promise<boolean>) {
     this.root = root;
     this.campaign = campaign;
     this.onStart = onStart;
@@ -112,6 +113,7 @@ export class PreparationScreen {
     this.onAllocateBaseAttribute = onAllocateBaseAttribute;
     this.onResetBaseAttributes = onResetBaseAttributes;
     this.onBuyBaseAttributePoint = onBuyBaseAttributePoint;
+    this.onSetHeroLevel = onSetHeroLevel;
     const available = campaign.party.filter((hero) => hero.hp > 0);
     const initialParty = campaign.activeParty.filter((hero) => hero.hp > 0).slice(0, 3);
     for (const hero of initialParty) this.selectedUids.add(hero.uid);
@@ -311,10 +313,15 @@ export class PreparationScreen {
     devAction('Definir nível do herói…', () => {
       const hero = this.campaign.party.find((unit) => unit.uid === this.selectedHero.uid);
       if (!hero) return;
-      askDev(`Nível de ${hero.definition.name}`, String(hero.progression?.level ?? 1), (raw) => {
+      askDev(`Nível de ${hero.definition.name}`, String(hero.progression?.level ?? 1), async (raw) => {
         const level = Number(raw);
-        if (!this.campaign.debugSetHeroLevel(hero.uid, level)) devFeedback.textContent = 'Nível inválido.';
-        else { devFeedback.textContent = `Nível de ${hero.definition.name} atualizado.`; this.render(); }
+        if (!Number.isInteger(level) || level < 1 || level > 999) { devFeedback.textContent = 'Nível inválido.'; return; }
+        devFeedback.textContent = 'Salvando nível e pontos no servidor...';
+        const saved = await this.onSetHeroLevel?.(hero.definition.id, level);
+        if (!saved) { devFeedback.textContent = 'Não foi possível salvar o nível. Nenhuma alteração local foi aplicada.'; return; }
+        if (!this.campaign.debugSetHeroLevel(hero.uid, level)) { devFeedback.textContent = 'Nível inválido.'; return; }
+        devFeedback.textContent = `Nível de ${hero.definition.name} atualizado e sincronizado.`;
+        this.render();
       }, 'Informe um nível entre 1 e 999.', 'number');
     });
     devAction('Escolher monstros/chefes…', () => {
