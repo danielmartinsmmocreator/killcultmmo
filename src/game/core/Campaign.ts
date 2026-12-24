@@ -109,7 +109,7 @@ export class Campaign {
           damagePercent: this.merchantBuffs.damagePercent,
         };
       },
-      (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' || event.kind === 'discover' ? { floor: this.floorNumber } : {}) }),
+      (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' || event.kind === 'discover' || event.kind === 'bestiary-kill' ? { floor: this.floorNumber } : {}) }),
     );
     this.battle.subscribe(() => {
       this.collectMonsterRewards();
