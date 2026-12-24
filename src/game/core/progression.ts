@@ -156,6 +156,18 @@ export class PlayerInventory {
     applyEquipmentBonuses(hero, definition, 1);
     return true;
   }
+  /** Destrói definitivamente um item equipado e remove seus bônus do herói. */
+  destroyEquippedItem(hero: Unit, slot: EquipmentSlot, definitions: Readonly<Record<string, ItemDefinition>> = ITEM_DEFINITIONS): boolean {
+    const id = hero.equipment?.[slot];
+    if (!id || !this.itemsByInstance.has(id)) return false;
+    const item = this.itemsByInstance.get(id)!;
+    const definition = definitions[item.definitionId];
+    if (definition) applyEquipmentBonuses(hero, definition, -1);
+    delete hero.equipment![slot];
+    this.available.delete(id);
+    this.itemsByInstance.delete(id);
+    return true;
+  }
   unequip(hero: Unit, slot: EquipmentSlot, definitions: Readonly<Record<string, ItemDefinition>> = ITEM_DEFINITIONS): boolean {
     const id = hero.equipment?.[slot];
     if (!id || !this.itemsByInstance.has(id)) return false;
