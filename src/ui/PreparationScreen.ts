@@ -229,7 +229,7 @@ export class PreparationScreen {
 
     const devPanel = document.createElement('section');
     devPanel.hidden = true;
-    devPanel.style.cssText = 'display:none;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0 0 14px;padding:12px;border:1px solid #8b7be8;border-radius:10px;background:#111827;';
+    devPanel.style.cssText = 'position:fixed;top:12px;left:12px;z-index:10000;box-sizing:border-box;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;display:none;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0;padding:12px;border:1px solid #8b7be8;border-radius:10px;background:#111827;box-shadow:0 16px 48px #000d;';
     const devFeedback = document.createElement('p');
     devFeedback.style.cssText = 'grid-column:1/-1;margin:0;color:#c4b5fd;font-size:.85rem;';
     const devDialog = document.createElement('div');
@@ -478,7 +478,7 @@ export class PreparationScreen {
     skipControls.append(previousRange, rangeLabel, nextRange, skipCost);
     skipRange.append(skipTitle, skipControls, skipConfirm);
     updateSkipControls();
-    left.append(gameTitle, rosterTitle, roster, skipRange, devButton); devButton.className='prep-dev-button';
+    left.append(gameTitle, rosterTitle, roster, skipRange);
     page.append(multiplayerMenu);
 
     const right = document.createElement('div');
