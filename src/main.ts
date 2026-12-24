@@ -13,6 +13,7 @@ import { ExpeditionLobbyScreen } from './ui/ExpeditionLobbyScreen';
 import { CooperativeBattleRuntime } from './game/core/CooperativeBattleRuntime';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { loadPlayerData } from './lib/playerData';
+import { loadBestiaryKillCounts } from './game/core/progression';
 
 const gameContainer = document.getElementById('game-container');
 const panelRoot = document.getElementById('panel');
@@ -748,6 +749,19 @@ async function enterGame(userId: string): Promise<void> {
     playerNickname = playerData.nickname;
     playerHighestFloor = Math.max(1, playerData.highestFloor);
     playerHighestBossFloor = Math.max(0, playerData.highestBossFloor);
+    const { data: bestiaryData, error: bestiaryError } = await supabase!
+      .from('player_bestiary')
+      .select('monster_id, kill_count')
+      .eq('user_id', userId);
+    if (bestiaryError) throw new Error('Não foi possível carregar a progressão do bestiário: ' + bestiaryError.message);
+    const bestiaryCounts = new Map<string, number>();
+    for (const record of bestiaryData ?? []) bestiaryCounts.set(record.monster_id, Number(record.kill_count) || 0);
+    // Eventos ainda aguardando sincronização também contam, evitando perder marcos ao reconectar.
+    for (const event of readPendingProgressionEvents(userId)) {
+      if (event.kind === 'kill' && event.monsterId) bestiaryCounts.set(event.monsterId, (bestiaryCounts.get(event.monsterId) ?? 0) + 1);
+      else if (event.kind === 'bestiary-kill') bestiaryCounts.set(event.monsterId, (bestiaryCounts.get(event.monsterId) ?? 0) + 1);
+    }
+    loadBestiaryKillCounts([...bestiaryCounts].map(([monster_id, kill_count]) => ({ monster_id, kill_count })));
     const { data: gameMasterData, error: gameMasterError } = await supabase!.rpc('is_current_user_game_master');
     if (gameMasterError) throw new Error('Não foi possível verificar as permissões de Game Master. Confira se a migration de permissões GM foi aplicada: ' + gameMasterError.message);
     isGameMaster = gameMasterData === true;
