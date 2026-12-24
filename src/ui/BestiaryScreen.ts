@@ -44,6 +44,13 @@ const DIRECTION_LABELS: Record<string, string> = {
   facing: 'Direção para a qual está virado',
 };
 
+const SPECIAL_BEHAVIORS: Record<string, string> = {
+  'cheshire-cat': 'Desaparece e reaparece em outra posição durante o combate, podendo surgir atrás de um herói.',
+  cuca: 'Invoca criaturas auxiliares. Elas continuam retornando enquanto a própria Cuca permanecer viva.',
+  'wizard-of-oz': 'Altera a formação do grupo periodicamente, trocando a posição dos heróis.',
+  'yamata-no-orochi': 'Executa uma varredura frontal e pode atingir diretamente os pontos de vida dos heróis.',
+};
+
 function monstersForRegion(start: number, end: number): UnitDefinition[] {
   const unique = new Map<string, UnitDefinition>();
   for (const floor of CAMPAIGN_FLOORS) {
@@ -280,6 +287,14 @@ export class BestiaryScreen {
       const discovered = document.createElement('p');
       discovered.textContent = `Primeiro encontro registrado no andar ${record.first_seen_floor}.`;
       lore.append(behaviorTitle, behavior, discovered);
+      const specialBehavior = SPECIAL_BEHAVIORS[selected.id];
+      if (specialBehavior) {
+        const specialBehaviorTitle = document.createElement('h3');
+        specialBehaviorTitle.textContent = 'COMPORTAMENTO ESPECIAL';
+        const specialBehaviorText = document.createElement('p');
+        specialBehaviorText.textContent = specialBehavior;
+        lore.append(specialBehaviorTitle, specialBehaviorText);
+      }
       if (selected.telegraph?.attacks.length) {
         const specialTitle = document.createElement('h3');
         specialTitle.textContent = 'HABILIDADES CONHECIDAS';
