@@ -628,9 +628,19 @@ export class SidePanel {
     }
 
     // FASE 2: loja
+    // Na fase de compras, remove completamente a cena do mercador e o diálogo.
+    // A loja ocupa o espaço central da tela sem competir com o personagem.
+    stage.style.cssText =
+      'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;' +
+      'padding:16px;box-sizing:border-box;overflow:auto;';
+
+    center.style.cssText =
+      'width:100%;height:100%;display:flex;align-items:center;justify-content:center;' +
+      'padding:0;box-sizing:border-box;overflow:visible;';
+
     const shopPanel = el('section');
     shopPanel.style.cssText =
-      'width:min(640px,96%);max-height:none;overflow:hidden;box-sizing:border-box;' +
+      'width:min(760px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;' +
       'padding:clamp(12px,2.5vw,20px);' +
       'background:linear-gradient(180deg,#3d2a18 0%,#24180f 40%,#1a120c 100%);' +
       'border:3px solid #c59b55;' +
@@ -726,12 +736,8 @@ export class SidePanel {
     shopPanel.append(title, wallet, intro, grid, leaveBtn);
     center.append(shopPanel);
 
-    const shopSpeech = this.buildMerchantSpeech(
-      this.cooperativeMode
-        ? 'Negócio é negócio… mas só o líder da caravana fecha a conta.'
-        : 'Escolhe com calma. Depois que eu sumir, o preço sobe — ou some de vez.',
-    );
-    stage.append(speechBackground, portraitCol, center, shopSpeech);
+    // Somente o painel de mercadorias permanece visível nesta etapa.
+    stage.append(center);
     this.merchantModal.replaceChildren(stage);
   }
 
