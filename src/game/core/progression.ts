@@ -1,6 +1,44 @@
 import type { EquipmentSlot, HeroProgression, InventoryItem, ItemDefinition, Unit } from '../types';
 import { ITEM_DEFINITIONS } from '../data/items';
 
+export const BESTIARY_XP_MAX_LEVEL = 10;
+export const BESTIARY_XP_KILL_THRESHOLDS = [100, 150, 225, 338, 507, 761, 1142, 1713, 2570, 3855] as const;
+const bestiaryKillCounts = new Map<string, number>();
+
+/** Carrega os abates persistidos antes de iniciar uma batalha. */
+export function loadBestiaryKillCounts(records: readonly { monster_id: string; kill_count: number }[]): void {
+  bestiaryKillCounts.clear();
+  for (const record of records) {
+    if (typeof record.monster_id === 'string' && Number.isFinite(record.kill_count)) {
+      bestiaryKillCounts.set(record.monster_id, Math.max(0, Math.floor(record.kill_count)));
+    }
+  }
+}
+
+/** Inclui imediatamente o abate atual, para que o marco seja aplicado já nesse abate. */
+export function registerBestiaryKill(monsterId: string): number {
+  const count = (bestiaryKillCounts.get(monsterId) ?? 0) + 1;
+  bestiaryKillCounts.set(monsterId, count);
+  return count;
+}
+
+export function bestiaryXpLevelForKills(killCount: number): number {
+  let level = 0;
+  for (const threshold of BESTIARY_XP_KILL_THRESHOLDS) {
+    if (killCount < threshold) break;
+    level += 1;
+  }
+  return Math.min(BESTIARY_XP_MAX_LEVEL, level);
+}
+
+export function bestiaryXpMultiplierForKills(killCount: number): number {
+  return 1 + bestiaryXpLevelForKills(killCount) * 0.2;
+}
+
+export function bestiaryNextKillThreshold(killCount: number): number | null {
+  return BESTIARY_XP_KILL_THRESHOLDS.find((threshold) => threshold > killCount) ?? null;
+}
+
 export const ATTRIBUTE_POINTS_PER_LEVEL = 3;
 export const BASE_XP_TO_NEXT_LEVEL = 100;
 export const XP_INCREASE_PER_LEVEL = 0.02;
@@ -37,7 +75,8 @@ export function xpRewardForMonster(monster: Unit): number {
 export function awardKillXp(hero: Unit, monster: Unit): number {
   if (hero.definition.team !== 'hero' || !hero.progression) return 0;
   const p = hero.progression;
-  const gained = xpRewardForMonster(monster);
+  const killCount = registerBestiaryKill(monster.definition.id);
+  const gained = Math.round(xpRewardForMonster(monster) * bestiaryXpMultiplierForKills(killCount));
   p.xp += gained;
   while (p.xp >= xpRequiredForNextLevel(p.level)) {
     p.xp -= xpRequiredForNextLevel(p.level);
