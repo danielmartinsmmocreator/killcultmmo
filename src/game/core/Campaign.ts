@@ -472,6 +472,21 @@ export class Campaign {
     this.battle.loadEncounter(this.createEncounter(), false);
   }
 
+  /** Registra as criaturas do encontro somente quando a expedição realmente entra em batalha. */
+  registerCurrentEncounterDiscoveries(): void {
+    const discovered = new Set<string>();
+    for (const monster of this.floor.monsters) {
+      if (discovered.has(monster.id)) continue;
+      discovered.add(monster.id);
+      this.onProgressionDiscovery?.({
+        eventId: crypto.randomUUID(),
+        kind: 'discover',
+        monsterId: monster.id,
+        floor: this.floorNumber,
+      });
+    }
+  }
+
   get status(): CampaignStatus {
     switch (this.battle.outcome) {
       case 'defeat':
@@ -502,6 +517,7 @@ export class Campaign {
     // O mercador só pode surgir antes de um andar comum; nunca interrompe mini-chefes ou chefes.
     this.merchantPending = rollMerchant && this.floor.type === 'normal' && Math.random() < MERCHANT_ENCOUNTER_CHANCE;
     this.battle.loadEncounter(this.createEncounter());
+    this.registerCurrentEncounterDiscoveries();
     return true;
   }
 
@@ -738,12 +754,6 @@ export class Campaign {
   /** Encontro do andar atual, com o grupo atual. Usado pelo GameState ao iniciar e reiniciar. */
   private createEncounter(): BattleSetup {
     const config = this.floor;
-    const discovered = new Set<string>();
-    for (const monster of config.monsters) {
-      if (discovered.has(monster.id)) continue;
-      discovered.add(monster.id);
-      this.onProgressionDiscovery?.({ eventId: crypto.randomUUID(), kind: 'discover', monsterId: monster.id, floor: config.floor });
-    }
     const setup = buildEncounter(config, this.activeParty, this.cooperativeMode ? COOPERATIVE_MONSTER_SCALING : { hp: 1, damage: 1 });
     return {
       ...setup,
