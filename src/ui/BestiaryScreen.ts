@@ -1,5 +1,6 @@
 import { CAMPAIGN_FLOORS } from '../game/data/encounters';
 import type { UnitDefinition } from '../game/types';
+import { bestiaryNextKillThreshold, bestiaryXpLevelForKills } from '../game/core/progression';
 
 export interface BestiaryRecord {
   monster_id: string;
@@ -316,8 +317,16 @@ export class BestiaryScreen {
       }
       const footer = document.createElement('div');
       footer.className = 'bestiary-footer';
+      const xpLevel = bestiaryXpLevelForKills(record.kill_count);
+      const xpBonus = xpLevel * 20;
+      const nextThreshold = bestiaryNextKillThreshold(record.kill_count);
+      const bonus = document.createElement('div');
+      bonus.className = 'bestiary-footer';
+      bonus.textContent = xpLevel >= 10
+        ? `BÔNUS DE XP: +200% · NÍVEL 10/10 (LIMITE MÁXIMO)`
+        : `BÔNUS DE XP: +${xpBonus}% · NÍVEL ${xpLevel}/10 · PRÓXIMO NÍVEL: ${nextThreshold!.toLocaleString('pt-BR')} ABATES`;
       footer.textContent = `ABATES REGISTRADOS: ${record.kill_count.toLocaleString('pt-BR')}`;
-      detail.append(footer);
+      detail.append(bonus, footer);
     }
     content.append(listPanel, detail);
     shell.append(header, summary, regionNav, content);
