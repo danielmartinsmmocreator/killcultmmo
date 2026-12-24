@@ -616,6 +616,7 @@ async function saveCampaignSnapshotNow(expeditionId: string): Promise<boolean> {
 
 function launchExpeditionBattle(restored = false): void {
   if (!campaign || !activeExpeditionId) return;
+  campaign.registerCurrentEncounterDiscoveries();
   // Na campanha nova, aplica a equipe escolhida antes do primeiro snapshot.
   // Na retomada, nunca recria o encontro: mantém o estado restaurado exatamente como salvo.
   if (!restored) campaign.syncActiveEncounter();
