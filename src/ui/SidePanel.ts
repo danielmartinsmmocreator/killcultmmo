@@ -306,7 +306,7 @@ export class SidePanel {
         }),
       ];
       const choice = window.prompt(
-        'Escolha o encontro pelo número:\\n\\n' + options.join('\\n'),
+        'Escolha o encontro pelo número:\n\n' + options.join('\n'),
         '1',
       );
       if (choice === null) return;
