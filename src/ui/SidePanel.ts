@@ -801,7 +801,7 @@ export class SidePanel {
     eyebrow.style.cssText = 'margin:0 0 10px;text-align:center;color:#75c9d7;font-size:11px;font-weight:900;letter-spacing:.16em;';
     const title = el('h2', undefined, 'Um nível por uma relíquia');
     title.style.cssText = 'margin:0 0 12px;text-align:center;color:#e3fbff;font-size:clamp(22px,4vw,30px);';
-    const intro = el('p', undefined, 'As águas antigas oferecem poder em troca de um preço. Escolha um equipamento vestido: ele será destruído permanentemente, e o herói que o entregar receberá 1 nível e 3 pontos de atributo.');
+    const intro = el('p', undefined, 'As águas antigas oferecem poder em troca de um preço. Escolha um equipamento permanente vestido: ele será destruído, e o herói que o entregar receberá 1 nível e 3 pontos de atributo.');
     intro.style.cssText = 'margin:0 auto 18px;max-width:590px;text-align:center;color:#b7d3dc;font-size:14px;line-height:1.55;';
     const options = this.campaign.getOracleSacrificeOptions();
     const list = el('div');
