@@ -3,6 +3,7 @@ import type { ReachableCell } from './board';
 import {
   computeDistanceMap,
   computeReachable,
+  directionBetween,
   footprintCells,
   footprintFits,
   getMovementDirections,
@@ -14,6 +15,29 @@ import {
 } from './board';
 import type { AttackContext } from './combat';
 import { findAttackTargets, isAlive } from './combat';
+
+/** Gira monstros com ataque direcional para mirar um herói vivo. */
+export function aimDirectionalMonster(monster: Unit, context: AttackContext): void {
+  if (monster.definition.attack.directions !== 'facing') return;
+  const heroes = context.units
+    .filter((unit) => isAlive(unit) && unit.definition.team === 'hero')
+    .sort((a, b) => {
+      const distanceA = Math.abs(a.position.col - monster.position.col) + Math.abs(a.position.row - monster.position.row);
+      const distanceB = Math.abs(b.position.col - monster.position.col) + Math.abs(b.position.row - monster.position.row);
+      return distanceA - distanceB;
+    });
+  if (heroes.length === 0) return;
+
+  const previousFacing = monster.facing;
+  for (const hero of heroes) {
+    monster.facing = directionBetween(monster.position, hero.position);
+    if (findAttackTargets(monster, context).length > 0) return;
+  }
+
+  // Sem linha de tiro livre, ao menos acompanha o herói vivo mais próximo.
+  monster.facing = directionBetween(monster.position, heroes[0].position);
+  if (monster.facing.col === 0 && monster.facing.row === 0) monster.facing = previousFacing;
+}
 
 /**
  * IA simples dos monstros. Decide para onde o monstro deve andar neste turno:
