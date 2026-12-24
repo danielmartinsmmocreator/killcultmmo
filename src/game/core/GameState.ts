@@ -1112,11 +1112,12 @@ export class GameState {
     aimDirectionalMonster(monster, context);
     const move = chooseMonsterMove(monster, context);
     if (move) {
+      const fromPosition = { ...monster.position };
       const from = positionLabel(monster.position);
       monster.position = { col: move.position.col, row: move.position.row };
       aimDirectionalMonster(monster, context);
       if (monster.definition.attack.directions !== 'facing') {
-        monster.facing = directionBetween({ col: Number(from.split(',')[0]), row: Number(from.split(',')[1]) }, monster.position);
+        monster.facing = directionBetween(fromPosition, monster.position);
       }
       this.addLog(`${monster.definition.name} avançou de ${from} para ${positionLabel(monster.position)}.`, 'monster');
     }
@@ -1263,11 +1264,12 @@ export class GameState {
 
     const move = chooseMonsterMove(monster, context);
     if (move) {
+      const fromPosition = { ...monster.position };
       const from = positionLabel(monster.position);
       monster.position = { col: move.position.col, row: move.position.row };
       aimDirectionalMonster(monster, context);
       if (monster.definition.attack.directions !== 'facing') {
-        monster.facing = directionBetween({ col: Number(from.split(',')[0]), row: Number(from.split(',')[1]) }, monster.position);
+        monster.facing = directionBetween(fromPosition, monster.position);
       }
       this.addLog(
         `${monster.definition.name} avançou de ${from} para ${positionLabel(monster.position)}.`,
