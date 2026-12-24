@@ -2311,6 +2311,23 @@ button:disabled,
   overflow: hidden !important;
 }
 .inventory-window .inventory-items-scroll {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)) !important;
+  grid-auto-flow: row !important;
+  grid-auto-rows: max-content !important;
+  align-items: stretch !important;
+  align-content: start !important;
+}
+.inventory-window .inventory-items-scroll > button {
+  position: relative !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 120px !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  align-self: start !important;
+}
+.inventory-window .inventory-items-scroll {
   flex: 1 1 0 !important;
   min-height: 0 !important;
   max-height: none !important;
