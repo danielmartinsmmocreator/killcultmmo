@@ -825,8 +825,12 @@ export class SidePanel {
         this.oracleActionPending = true;
         button.disabled = true;
         button.textContent = 'O Oráculo está realizando a troca...';
-        const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
-        if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) { this.render(); return; }
+        try {
+          const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
+          if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) { this.render(); return; }
+        } catch (error) {
+          console.error('Falha inesperada ao concluir o sacrifício do Oráculo:', error);
+        }
         this.oracleActionPending = false;
         window.alert('Não foi possível concluir o sacrifício. O item foi mantido; tente novamente.');
         this.render();
