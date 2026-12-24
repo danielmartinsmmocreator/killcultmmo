@@ -131,7 +131,6 @@ export class SidePanel {
   private readonly boardActions = el('div', 'board-floor-actions');
   private readonly isGameMaster: boolean;
   private readonly devPanel = el('section', 'dev-panel');
-  private devUnlocked = false;
   private transitionScheduled = false;
   private readonly onRestart?: () => void;
   private readonly onAllocateAttribute?: (classId: string, attribute: AttributeName, points: number) => Promise<boolean>;
@@ -339,7 +338,9 @@ export class SidePanel {
   }
 
   private renderDevPanel(): void {
-    if (!this.devUnlocked) this.devPanel.hidden = true;
+    // O atributo hidden não vence um display:block inline; mantenha os dois
+    // estados sincronizados para que a coroa consiga abrir E fechar o painel.
+    this.devPanel.style.display = this.devPanel.hidden ? 'none' : 'block';
   }
 
   private buildAbilityBox(): void {
