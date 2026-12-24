@@ -234,7 +234,7 @@ export class PreparationScreen {
     settings.addEventListener('click',()=>settingsModal.hidden=false);
     settingsCard.append(settingsTitle,settingsHint,customizeProfile,cosmeticTitle,cosmeticHint,iconGrid,signOut,closeSettings);
     settingsModal.append(settingsCard);profileInfo.append(playerName,levelLine,settings);profile.append(avatar,profileInfo);
-    page.append(profile,settingsModal);
+    page.append(eyebrow, headingRow, profile, settingsModal);
 
     const devPanel = document.createElement('section');
     devPanel.hidden = true;
