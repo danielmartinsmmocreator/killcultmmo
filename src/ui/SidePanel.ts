@@ -784,7 +784,7 @@ export class SidePanel {
     this.merchantModal.replaceChildren(stage);
   }
 
-  /** Oferta do Oráculo: sacrificar um equipamento permanente em troca de um nível. */
+  /** Cena de diálogo do Oráculo das Profundezas, no mesmo formato do Mercador. */
   private renderOracle(): void {
     if (!this.campaign.hasPendingOracle) {
       this.oracleActionPending = false;
@@ -793,41 +793,113 @@ export class SidePanel {
       this.oracleModal.replaceChildren();
       return;
     }
+
     this.oracleModal.hidden = false;
-    this.oracleModal.style.display = 'grid';
-    const panel = el('section');
-    panel.style.cssText = 'width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(18px,3vw,30px);background:linear-gradient(155deg,#172b3c,#09131f 72%);border:2px solid #4c9bb0;box-shadow:0 18px 60px #000c,inset 0 0 24px #397d8a22;color:#e4f5f7;font-family:Georgia,serif;';
-    const eyebrow = el('p', undefined, 'ENCONTRO RARO · ORÁCULO DAS PROFUNDEZAS');
-    eyebrow.style.cssText = 'margin:0 0 10px;text-align:center;color:#75c9d7;font-size:11px;font-weight:900;letter-spacing:.16em;';
-    const title = el('h2', undefined, 'Um nível por uma relíquia');
-    title.style.cssText = 'margin:0 0 12px;text-align:center;color:#e3fbff;font-size:clamp(22px,4vw,30px);';
-    const intro = el('p', undefined, 'As águas antigas oferecem poder em troca de um preço. Escolha um equipamento permanente vestido: ele será destruído, e o herói que o entregar receberá 1 nível e 3 pontos de atributo.');
-    intro.style.cssText = 'margin:0 auto 18px;max-width:590px;text-align:center;color:#b7d3dc;font-size:14px;line-height:1.55;';
+    this.oracleModal.style.cssText =
+      'position:fixed;inset:0;z-index:5100;display:block;box-sizing:border-box;' +
+      'background:rgba(3,10,18,.64);pointer-events:auto;';
+
+    const stage = el('div', 'oracle-stage');
+    stage.style.cssText =
+      'position:absolute;inset:0;display:grid;' +
+      'grid-template-columns:minmax(135px,29%) minmax(0,1fr);' +
+      'grid-template-rows:minmax(0,1fr) auto;' +
+      'background:radial-gradient(ellipse at 72% 35%,#174b5b99 0%,#071b2c66 48%,transparent 78%);';
+
+    const speechBackground = el('div', 'oracle-speech-background');
+    speechBackground.style.cssText =
+      'position:absolute;left:0;right:0;bottom:0;height:clamp(104px,16vh,146px);' +
+      'box-sizing:border-box;background:#e9f1ef;' +
+      'border:3px solid #173d4b;box-shadow:0 -4px 16px #0009,inset 0 0 0 1px #fff8;' +
+      'z-index:1;pointer-events:none;';
+
+    // Placeholder visual temporário: criatura abissal já existente no projeto.
+    const portraitCol = el('div');
+    portraitCol.style.cssText =
+      'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
+      'min-width:0;padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:2;';
+    const portrait = el('img') as HTMLImageElement;
+    portrait.src = new URL('../assets/sprites/abyssal-scaled.png', import.meta.url).href;
+    portrait.alt = 'Figura provisória do Oráculo das Profundezas';
+    portrait.style.cssText =
+      'display:block;width:min(100%,390px);height:auto;max-height:86vh;' +
+      'object-fit:contain;object-position:bottom center;' +
+      'filter:drop-shadow(0 10px 22px #000e) saturate(.8);';
+    portraitCol.append(portrait);
+
+    const center = el('div');
+    center.style.cssText =
+      'grid-column:2;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;' +
+      'align-items:stretch;justify-content:center;gap:clamp(8px,1.5vh,14px);' +
+      'padding:clamp(10px,2vw,26px);padding-bottom:clamp(112px,17vh,154px);' +
+      'box-sizing:border-box;overflow:auto;z-index:2;';
+
+    const heading = el('div');
+    heading.style.cssText = 'text-align:center;flex:0 0 auto;';
+    const eyebrow = el('p', undefined, 'ENCONTRO RARO');
+    eyebrow.style.cssText =
+      'margin:0 0 5px;color:#9ce4e8;font-size:11px;font-weight:900;letter-spacing:.18em;' +
+      'text-shadow:0 2px 5px #00131c;';
+    const title = el('h2', undefined, 'Oráculo das Profundezas');
+    title.style.cssText =
+      'margin:0;color:#e5fbff;font-family:Georgia,"Times New Roman",serif;' +
+      'font-size:clamp(20px,3vw,30px);text-shadow:0 3px 9px #00131c;';
+    heading.append(eyebrow,title);
+
     const options = this.campaign.getOracleSacrificeOptions();
     const list = el('div');
-    list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;';
-    const slotLabels: Record<string,string> = { chest:'Peitoral', boots:'Botas', helmet:'Capacete', amulet:'Amuleto', weapon:'Arma', 'off-hand':'Mão secundária', ring:'Anel' };
+    list.style.cssText =
+      'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));' +
+      'gap:9px;width:100%;max-width:900px;margin:0 auto;';
+    const slotLabels: Record<string,string> = {
+      chest:'Peitoral', boots:'Botas', helmet:'Capacete', amulet:'Amuleto',
+      weapon:'Arma', 'off-hand':'Mão secundária', ring:'Anel',
+    };
+    const waitingForLeader = this.cooperativeMode && !this.cooperativeLeader;
+
     if (options.length === 0) {
-      const empty = el('p', undefined, 'O Oráculo não encontrou equipamentos permanentes vestidos que possam ser oferecidos. Você pode seguir sem fazer um sacrifício.');
-      empty.style.cssText = 'padding:18px;text-align:center;color:#d2e2e8;background:#0a1a27;border:1px solid #315467;line-height:1.5;';
+      const empty = el('div', undefined,
+        'Nenhum equipamento permanente vestido pode ser oferecido. Você pode recusar e seguir viagem.');
+      empty.style.cssText =
+        'padding:16px;text-align:center;color:#d8edf0;background:#092331dd;' +
+        'border:1px solid #4a8290;line-height:1.5;';
       list.append(empty);
     }
+
     for (const option of options) {
       const button = el('button');
       button.type = 'button';
-      button.disabled = this.oracleActionPending || !this.onOracleSacrifice || (this.cooperativeMode && !this.cooperativeLeader);
-      button.style.cssText = 'padding:13px;text-align:left;background:linear-gradient(180deg,#1e3c50,#102434);border:1px solid #4c9bb0;color:#e8f8fb;cursor:pointer;display:flex;flex-direction:column;gap:5px;opacity:'+(button.disabled?'.55':'1')+';';
-      button.append(el('strong', undefined, `${option.heroName} · Nível ${option.heroLevel}`),el('span', undefined, option.itemName),el('small', undefined, slotLabels[option.slot] ?? option.slot));
+      button.disabled = this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader;
+      button.style.cssText =
+        'display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px 13px;text-align:left;' +
+        'background:linear-gradient(180deg,#17495aee,#092a3aee);border:1px solid #65b9c4;' +
+        'box-shadow:inset 0 1px 0 #d9ffff33,0 4px 12px #0007;color:#effdff;' +
+        'cursor:'+(button.disabled?'not-allowed':'pointer')+';opacity:'+(button.disabled?'.55':'1')+';';
+      const hero = el('strong', undefined, option.heroName+' · Nv. '+option.heroLevel);
+      hero.style.cssText = 'color:#9ce4e8;font-size:12px;';
+      const item = el('span', undefined, option.itemName);
+      item.style.cssText = 'font-size:15px;font-weight:900;overflow-wrap:anywhere;';
+      const slot = el('small', undefined, slotLabels[option.slot] ?? option.slot);
+      slot.style.cssText = 'color:#a9cbd2;font-size:11px;';
+      const reward = el('small', undefined, 'Sacrificar → +1 nível · +3 atributos');
+      reward.style.cssText = 'margin-top:3px;color:#f2d99b;font-size:10px;font-weight:800;';
+      button.append(hero,item,slot,reward);
       button.addEventListener('click', async () => {
-        if (this.oracleActionPending || !this.onOracleSacrifice) return;
-        const confirmed = window.confirm(`Sacrificar ${option.itemName} de ${option.heroName}? O item será destruído permanentemente. ${option.heroName} receberá 1 nível e 3 pontos de atributo.`);
+        if (this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader) return;
+        const confirmed = window.confirm(
+          'Sacrificar '+option.itemName+' de '+option.heroName+'? O item será destruído permanentemente. '+
+          option.heroName+' receberá 1 nível e 3 pontos de atributo.',
+        );
         if (!confirmed) return;
         this.oracleActionPending = true;
         button.disabled = true;
         button.textContent = 'O Oráculo está realizando a troca...';
         try {
           const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
-          if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) { this.render(); return; }
+          if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) {
+            this.render();
+            return;
+          }
         } catch (error) {
           console.error('Falha inesperada ao concluir o sacrifício do Oráculo:', error);
         }
@@ -837,13 +909,34 @@ export class SidePanel {
       });
       list.append(button);
     }
-    const decline = el('button', undefined, 'Recusar a oferta e continuar');
+
+    const decline = el('button', undefined, waitingForLeader
+      ? 'Aguardando o líder do grupo...'
+      : 'Recusar a oferta e continuar');
     decline.type = 'button';
-    decline.disabled = this.oracleActionPending || (this.cooperativeMode && !this.cooperativeLeader);
-    decline.style.cssText = 'display:block;width:100%;margin-top:16px;padding:12px;background:#15232d;border:1px solid #607b87;color:#d1e0e5;font-weight:800;cursor:pointer;';
-    decline.addEventListener('click', () => { if (this.campaign.continueAfterOracle()) this.render(); });
-    panel.append(eyebrow,title,intro,list,decline);
-    this.oracleModal.replaceChildren(panel);
+    decline.disabled = this.oracleActionPending || waitingForLeader;
+    decline.style.cssText =
+      'align-self:center;width:min(360px,100%);padding:11px 16px;' +
+      'border:1px solid #9ac5ca;background:linear-gradient(180deg,#254653,#102d3a);' +
+      'color:#e2f3f4;font-weight:900;font-size:13px;cursor:'+(decline.disabled?'not-allowed':'pointer')+';' +
+      'opacity:'+(decline.disabled?'.6':'1')+';box-shadow:0 4px 12px #0007;';
+    decline.addEventListener('click', () => {
+      if (waitingForLeader || this.oracleActionPending) return;
+      if (this.campaign.continueAfterOracle()) this.render();
+    });
+
+    center.append(heading,list,decline);
+
+    const bubble = this.buildMerchantSpeech(
+      'O abismo sempre cobra um preço. Entregue uma relíquia, e concederei ao seu portador o poder de mais um nível.',
+    );
+    bubble.style.cssText +=
+      'color:#173d4b;font-size:clamp(15px,1.45vw,21px);' +
+      'padding:clamp(14px,2vh,22px) clamp(18px,2.4vw,36px);' +
+      'align-self:stretch;display:flex;align-items:center;';
+
+    stage.append(speechBackground,portraitCol,center,bubble);
+    this.oracleModal.replaceChildren(stage);
   }
 
   /** Balão de fala estilo JRPG / Persona (base da tela). */
