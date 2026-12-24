@@ -290,6 +290,7 @@ export class BestiaryScreen {
           lore.append(line);
         });
       }
+      detail.append(stats, lore);
       } else {
         const firstEncounter = document.createElement('div');
         firstEncounter.className = 'bestiary-lore';
