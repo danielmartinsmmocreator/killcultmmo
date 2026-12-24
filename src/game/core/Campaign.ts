@@ -387,7 +387,7 @@ export class Campaign {
   getOracleSacrificeOptions(): OracleSacrificeOption[] {
     const options: OracleSacrificeOption[] = [];
     for (const hero of this.activeParty) {
-      if (!hero.progression) continue;
+      if (!hero.progression || hero.progression.level >= 999) continue;
       for (const [slot, instanceId] of Object.entries(hero.equipment ?? {}) as [EquipmentSlot, string][]) {
         if (!instanceId) continue;
         const persistentItemId = this.inventory.persistentIdOf(instanceId);
