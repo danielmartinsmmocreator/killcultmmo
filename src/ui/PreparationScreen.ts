@@ -676,7 +676,7 @@ export class PreparationScreen {
         }
         return 0;
       });
-    items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;';
+    items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-content:start;align-items:start;gap:10px;min-height:0;max-height:min(54dvh,560px);overflow-y:auto;overscroll-behavior:contain;padding:2px 10px 20px 2px;box-sizing:border-box;';
     for (const item of filteredItems) {
       const def = ITEM_DEFINITIONS[item.definitionId];
       if (!def) continue;
