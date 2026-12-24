@@ -532,6 +532,7 @@ export class Campaign {
     this.rewardDrops.length = 0;
     prepareParty(this.activeParty);
     this.battle.loadEncounter(this.createEncounter());
+    this.registerCurrentEncounterDiscoveries();
     return true;
   }
 
