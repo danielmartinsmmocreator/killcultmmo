@@ -210,7 +210,7 @@ export const MUNCHKIN_GUARD: UnitDefinition = { id:'munchkin-guard', name:'Guard
 export const FLYING_MONKEY: UnitDefinition = { id:'flying-monkey', name:'Macaco Alado', team:'monster', symbol:'F', color:0x7c3aed, maxHp:4300, damage:166, movement:2, attack:{directions:'diagonal',range:2} };
 export const TIN_WOODSMAN: UnitDefinition = { id:'tin-woodsman', name:'Lenhador de Lata', team:'monster', symbol:'T', color:0x94a3b8, maxHp:5600, damage:172, movement:1, attack:{directions:'orthogonal',range:2} };
 export const COWARDLY_LION: UnitDefinition = { id:'cowardly-lion', name:'Leão Covarde', team:'monster', symbol:'L', color:0xd97706, maxHp:5200, damage:180, movement:2, attack:{directions:'orthogonal',range:1} };
-export const POPPY_SENTINEL: UnitDefinition = { id:'poppy-sentinel', name:'Sentinela das Papoulas', team:'monster', symbol:'P', color:0xdc2626, maxHp:4900, damage:168, movement:0, attack:{directions:'facing',range:3} };
+export const POPPY_SENTINEL: UnitDefinition = { id:'poppy-sentinel', name:'Sentinela das Papoulas', team:'monster', symbol:'P', color:0xdc2626, maxHp:4900, damage:168, movement:1, attack:{directions:'facing',range:3} };
 export const EMERALD_SENTINEL: UnitDefinition = { id:'emerald-sentinel', name:'Sentinela Esmeralda', team:'monster', symbol:'E', color:0x16a34a, maxHp:6100, damage:185, movement:1, attack:{directions:'orthogonal',range:2} };
 
 // Região 9 — Folclore Japonês.
