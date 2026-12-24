@@ -77,9 +77,11 @@ function showAuth(): void {
 }
 
 async function persistOracleSacrifice(classId: string, inventoryItemId: string): Promise<boolean> {
-  if (!supabase || !campaign) return false;
+  if (!supabase || !campaign || !activeExpeditionId) return false;
   const characterId = campaign.getPersistedCharacterId(classId);
   if (!characterId) return false;
+  // Garante que o servidor veja a oferta pendente antes de consumir o item e conceder o nível.
+  if (!(await saveCampaignSnapshotNow(activeExpeditionId))) return false;
   const { error } = await supabase.rpc('player_oracle_sacrifice_equipment', { p_character_id: characterId, p_inventory_item_id: inventoryItemId });
   if (error) {
     console.error('Falha ao concluir o sacrifício do Oráculo:', error);
