@@ -2342,3 +2342,23 @@ button:disabled,
 .inventory-window .inventory-dialog > .inventory-window-content > div:not(.inventory-items-scroll) {
   flex-shrink: 0;
 }
+
+/* O botão e o painel de Game Master precisam ficar acima do canvas Phaser
+   também na ordem de hit-testing, não apenas visualmente. */
+#game-container > .btn-dev-settings {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  z-index: 10000 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+#game-container > .dev-panel {
+  position: absolute !important;
+  z-index: 10001 !important;
+  pointer-events: auto !important;
+}
+#game-container > canvas {
+  position: relative;
+  z-index: 0;
+}
