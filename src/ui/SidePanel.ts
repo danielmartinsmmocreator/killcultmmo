@@ -4,6 +4,7 @@ import type { CooperativeBattleAction, GameState } from '../game/core/GameState'
 import type { BattlePhase, EncounterType, Unit } from '../game/types';
 import { xpRequiredForNextLevel } from '../game/core/progression';
 import type { AttributeName } from '../game/core/progression';
+import { CAMPAIGN_FLOORS } from '../game/data/encounters';
 import { MONSTER_DEFINITIONS, HARPY, SATYR, CYCLOPS, GORGON, MINOTAUR, UNDERWORLD_HOUND, UNDERWORLD_WRAITH, CARD_SOLDIER, WHITE_RABBIT, GIANT_CATERPILLAR, MAD_MUSHROOM, THORN_PLANT } from '../game/data/monsters';
 import { GOBLIN_CHIEF, ABYSS_IDOL, CRIMSON_COUNTESS, DRACULA, MEDUSA, HADES, CHESHIRE_CAT, QUEEN_OF_HEARTS } from '../game/data/bosses';
 import { ITEM_DEFINITIONS } from '../game/data/items';
@@ -296,6 +297,36 @@ export class SidePanel {
       button.addEventListener('click', (event) => { event.stopPropagation(); action(); this.render(); });
       this.devPanel.append(button);
     };
+    addButton('Simular encontro…', () => {
+      const options = [
+        '1 — Mercador Errante',
+        ...CAMPAIGN_FLOORS.map((floor, index) => {
+          const rank = floor.type === 'boss' ? 'Chefe' : floor.type === 'mini-boss' ? 'Mini-chefe' : 'Comum';
+          return `${index + 2} — Andar ${floor.floor}: ${floor.name} (${rank})`;
+        }),
+      ];
+      const choice = window.prompt(
+        'Escolha o encontro pelo número:\\n\\n' + options.join('\\n'),
+        '1',
+      );
+      if (choice === null) return;
+      const selected = Number(choice.trim());
+      if (!Number.isInteger(selected) || selected < 1 || selected > options.length) {
+        window.alert('Opção inválida. Escolha um número da lista.');
+        return;
+      }
+      if (selected === 1) {
+        this.campaign.debugSimulateMerchant();
+        this.transitionScheduled = false;
+      } else {
+        const floorNumber = selected - 1;
+        if (!this.campaign.debugJumpToFloor(floorNumber)) {
+          window.alert('Não foi possível carregar esse encontro.');
+          return;
+        }
+        this.transitionScheduled = false;
+      }
+    });
     addButton('Pular para andar…', () => {
       const value = Number(window.prompt(`Andar desejado (1–${this.campaign.totalFloors}):`, String(this.campaign.floorNumber)));
       if (this.campaign.debugJumpToFloor(value)) this.transitionScheduled = false;
