@@ -35,7 +35,7 @@ import {
   stompArea,
   stompTargets,
 } from './abilities';
-import { chooseMonsterMove } from './ai';
+import { aimDirectionalMonster, chooseMonsterMove } from './ai';
 import type { ReachableCell } from './board';
 import {
   ORTHOGONAL_DIRECTIONS,
@@ -1108,11 +1108,16 @@ export class GameState {
 
     if (this.tryAnnounceTelegraph(monster)) return true;
 
-    const move = chooseMonsterMove(monster, this.combatContext());
+    const context = this.combatContext();
+    aimDirectionalMonster(monster, context);
+    const move = chooseMonsterMove(monster, context);
     if (move) {
       const from = positionLabel(monster.position);
-      monster.facing = directionBetween(monster.position, move.position);
       monster.position = { col: move.position.col, row: move.position.row };
+      aimDirectionalMonster(monster, context);
+      if (monster.definition.attack.directions !== 'facing') {
+        monster.facing = directionBetween({ col: Number(from.split(',')[0]), row: Number(from.split(',')[1]) }, monster.position);
+      }
       this.addLog(`${monster.definition.name} avançou de ${from} para ${positionLabel(monster.position)}.`, 'monster');
     }
     this.cooperativeMonsterAttackQueue.push(monster.uid);
@@ -1253,12 +1258,17 @@ export class GameState {
     if (this.tryAnnounceTelegraph(monster)) return true;
 
     let acted = false;
+    const context = this.combatContext();
+    aimDirectionalMonster(monster, context);
 
-    const move = chooseMonsterMove(monster, this.combatContext());
+    const move = chooseMonsterMove(monster, context);
     if (move) {
       const from = positionLabel(monster.position);
-      monster.facing = directionBetween(monster.position, move.position);
       monster.position = { col: move.position.col, row: move.position.row };
+      aimDirectionalMonster(monster, context);
+      if (monster.definition.attack.directions !== 'facing') {
+        monster.facing = directionBetween({ col: Number(from.split(',')[0]), row: Number(from.split(',')[1]) }, monster.position);
+      }
       this.addLog(
         `${monster.definition.name} avançou de ${from} para ${positionLabel(monster.position)}.`,
         'monster',
