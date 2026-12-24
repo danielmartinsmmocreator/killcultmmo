@@ -343,7 +343,16 @@ async function persistProgressionEvent(event: ProgressionPersistenceEvent): Prom
   await flushPendingProgressionEvents();
 }
 
-async function persistDebugHeroLevel(classId: string, level: number): Promise<boolean> {\n  if (!supabase || !isGameMaster || !campaign) return false;\n  const characterId = campaign.getPersistedCharacterId(classId);\n  if (!characterId) return false;\n  const { error } = await supabase.rpc('game_master_set_character_level', { p_character_id: characterId, p_level: level });\n  if (error) { console.error('Falha ao definir nível via GM:', error.message); window.alert('Não foi possível salvar o nível do personagem no servidor.'); return false; }\n  return true;\n}\n\nasync function persistAttributeAllocation(classId: string, attribute: 'strength' | 'vitality' | 'defense', points: number): Promise<boolean> {
+async function persistDebugHeroLevel(classId: string, level: number): Promise<boolean> {
+  if (!supabase || !isGameMaster || !campaign) return false;
+  const characterId = campaign.getPersistedCharacterId(classId);
+  if (!characterId) return false;
+  const { error } = await supabase.rpc('game_master_set_character_level', { p_character_id: characterId, p_level: level });
+  if (error) { console.error('Falha ao definir nível via GM:', error.message); window.alert('Não foi possível salvar o nível do personagem no servidor.'); return false; }
+  return true;
+}
+
+async function persistAttributeAllocation(classId: string, attribute: 'strength' | 'vitality' | 'defense', points: number): Promise<boolean> {
   if (!supabase || !campaign) return false;
   const characterId = campaign.getPersistedCharacterId(classId);
   if (!characterId) {
