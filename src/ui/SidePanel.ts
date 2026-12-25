@@ -819,7 +819,7 @@ export class SidePanel {
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
       'min-width:0;padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:2;';
     const portrait = el('img') as HTMLImageElement;
-    portrait.src = new URL('../assets/sprites/oraculo.jpeg', import.meta.url).href;
+    portrait.src = new URL('../assets/sprites/oraculo.png', import.meta.url).href;
     portrait.alt = 'Figura provisória do Oráculo das Profundezas';
     portrait.style.cssText =
       'display:block;width:min(100%,390px);height:auto;max-height:86vh;' +
