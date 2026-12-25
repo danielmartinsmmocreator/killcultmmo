@@ -83,6 +83,7 @@ export class SidePanel {
   private readonly merchantModal = el('div', 'merchant-modal');
   private readonly oracleModal = el('div', 'oracle-modal');
   private oracleActionPending = false;
+  private oracleSelectedHeroUid: string | null = null;
   private attributesOpen = false;
   private pendingAttributeBatch: number | null = null;
   private readonly specialConfirmModal = el('div', 'special-confirm-modal');
@@ -847,67 +848,136 @@ export class SidePanel {
     heading.append(eyebrow,title);
 
     const options = this.campaign.getOracleSacrificeOptions();
-    const list = el('div');
-    list.style.cssText =
-      'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));' +
-      'gap:9px;width:100%;max-width:900px;margin:0 auto;';
     const slotLabels: Record<string,string> = {
       chest:'Peitoral', boots:'Botas', helmet:'Capacete', amulet:'Amuleto',
       weapon:'Arma', 'off-hand':'Mão secundária', ring:'Anel',
     };
     const waitingForLeader = this.cooperativeMode && !this.cooperativeLeader;
+    const heroes = Array.from(new Map(options.map((option) => [
+      option.heroUid,
+      { uid: option.heroUid, name: option.heroName, level: option.heroLevel },
+    ])).values());
+
+    // Primeiro escolhe o herói; só depois exibe os equipamentos daquele personagem.
+    if (this.oracleSelectedHeroUid && !heroes.some((hero) => hero.uid === this.oracleSelectedHeroUid)) {
+      this.oracleSelectedHeroUid = null;
+    }
+    const selectedHero = heroes.find((hero) => hero.uid === this.oracleSelectedHeroUid) ?? null;
+    const heroOptions = selectedHero
+      ? options.filter((option) => option.heroUid === selectedHero.uid)
+      : [];
+
+    const contentPanel = el('div');
+    contentPanel.style.cssText =
+      'display:flex;flex-direction:column;gap:10px;width:100%;max-width:760px;min-width:0;' +
+      'max-height:min(62vh,620px);margin:0 auto;padding:12px;box-sizing:border-box;' +
+      'background:rgba(4,25,36,.78);border:1px solid #4d8996;box-shadow:0 8px 24px #0008;';
 
     if (options.length === 0) {
       const empty = el('div', undefined,
         'Nenhum equipamento permanente vestido pode ser oferecido. Você pode recusar e seguir viagem.');
       empty.style.cssText =
-        'padding:16px;text-align:center;color:#d8edf0;background:#092331dd;' +
-        'border:1px solid #4a8290;line-height:1.5;';
-      list.append(empty);
-    }
-
-    for (const option of options) {
-      const button = el('button');
-      button.type = 'button';
-      button.disabled = this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader;
-      button.style.cssText =
-        'display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px 13px;text-align:left;' +
-        'background:linear-gradient(180deg,#17495aee,#092a3aee);border:1px solid #65b9c4;' +
-        'box-shadow:inset 0 1px 0 #d9ffff33,0 4px 12px #0007;color:#effdff;' +
-        'cursor:'+(button.disabled?'not-allowed':'pointer')+';opacity:'+(button.disabled?'.55':'1')+';';
-      const hero = el('strong', undefined, option.heroName+' · Nv. '+option.heroLevel);
-      hero.style.cssText = 'color:#9ce4e8;font-size:12px;';
-      const item = el('span', undefined, option.itemName);
-      item.style.cssText = 'font-size:15px;font-weight:900;overflow-wrap:anywhere;';
-      const slot = el('small', undefined, slotLabels[option.slot] ?? option.slot);
-      slot.style.cssText = 'color:#a9cbd2;font-size:11px;';
-      const reward = el('small', undefined, 'Sacrificar → +1 nível · +3 atributos');
-      reward.style.cssText = 'margin-top:3px;color:#f2d99b;font-size:10px;font-weight:800;';
-      button.append(hero,item,slot,reward);
-      button.addEventListener('click', async () => {
-        if (this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader) return;
-        const confirmed = window.confirm(
-          'Sacrificar '+option.itemName+' de '+option.heroName+'? O item será destruído permanentemente. '+
-          option.heroName+' receberá 1 nível e 3 pontos de atributo.',
-        );
-        if (!confirmed) return;
-        this.oracleActionPending = true;
-        button.disabled = true;
-        button.textContent = 'O Oráculo está realizando a troca...';
-        try {
-          const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
-          if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) {
-            this.render();
-            return;
-          }
-        } catch (error) {
-          console.error('Falha inesperada ao concluir o sacrifício do Oráculo:', error);
-        }
-        this.oracleActionPending = false;
-        window.alert('Não foi possível concluir o sacrifício. O item foi mantido; tente novamente.');
-        this.render();
+        'padding:16px;text-align:center;color:#d8edf0;line-height:1.5;';
+      contentPanel.append(empty);
+    } else if (!selectedHero) {
+      const instruction = el('p', undefined, 'Escolha qual personagem fará o sacrifício:');
+      instruction.style.cssText = 'margin:0;color:#d8edf0;text-align:center;font-weight:700;';
+      const heroList = el('div');
+      heroList.style.cssText =
+        'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));' +
+        'gap:10px;overflow-y:auto;min-height:0;padding:3px;';
+      for (const hero of heroes) {
+        const count = options.filter((option) => option.heroUid === hero.uid).length;
+        const button = el('button');
+        button.type = 'button';
+        button.disabled = waitingForLeader;
+        button.style.cssText =
+          'display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px;text-align:left;' +
+          'background:linear-gradient(180deg,#17495aee,#092a3aee);border:1px solid #65b9c4;' +
+          'box-shadow:inset 0 1px 0 #d9ffff33,0 4px 12px #0007;color:#effdff;' +
+          'cursor:'+(button.disabled?'not-allowed':'pointer')+';opacity:'+(button.disabled?'.55':'1')+';';
+        const name = el('strong', undefined, hero.name);
+        name.style.cssText = 'color:#9ce4e8;font-size:16px;';
+        const level = el('span', undefined, 'Nível '+hero.level);
+        level.style.cssText = 'font-size:13px;';
+        const equipment = el('small', undefined, count+' equipamento(s) disponível(is)');
+        equipment.style.cssText = 'color:#f2d99b;font-size:11px;';
+        button.append(name,level,equipment);
+        button.addEventListener('click', () => {
+          if (waitingForLeader) return;
+          this.oracleSelectedHeroUid = hero.uid;
+          this.renderOracle();
+        });
+        heroList.append(button);
+      }
+      contentPanel.append(instruction,heroList);
+    } else {
+      const selectedHeading = el('div');
+      selectedHeading.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+      const selectedName = el('strong', undefined, selectedHero.name+' · Nv. '+selectedHero.level);
+      selectedName.style.cssText = 'color:#9ce4e8;font-size:14px;';
+      const back = el('button', undefined, '← Trocar personagem');
+      back.type = 'button';
+      back.disabled = this.oracleActionPending || waitingForLeader;
+      back.style.cssText =
+        'padding:7px 10px;border:1px solid #9ac5ca;background:#254653;color:#e2f3f4;' +
+        'font-weight:800;font-size:11px;cursor:pointer;';
+      back.addEventListener('click', () => {
+        if (this.oracleActionPending || waitingForLeader) return;
+        this.oracleSelectedHeroUid = null;
+        this.renderOracle();
       });
-      list.append(button);
+      selectedHeading.append(selectedName,back);
+
+      const instruction = el('p', undefined, 'Escolha um equipamento para destruir permanentemente:');
+      instruction.style.cssText = 'margin:0;color:#d8edf0;font-size:12px;';
+      const list = el('div');
+      list.style.cssText =
+        'display:flex;flex-direction:column;gap:8px;min-height:0;max-height:min(39vh,390px);' +
+        'overflow-y:auto;overscroll-behavior:contain;padding:3px 7px 3px 3px;scrollbar-gutter:stable;';
+      for (const option of heroOptions) {
+        const button = el('button');
+        button.type = 'button';
+        button.disabled = this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader;
+        button.style.cssText =
+          'display:flex;flex-direction:column;gap:4px;flex:0 0 auto;min-width:0;padding:11px 13px;text-align:left;' +
+          'background:linear-gradient(180deg,#17495aee,#092a3aee);border:1px solid #65b9c4;' +
+          'box-shadow:inset 0 1px 0 #d9ffff33,0 4px 12px #0007;color:#effdff;' +
+          'cursor:'+(button.disabled?'not-allowed':'pointer')+';opacity:'+(button.disabled?'.55':'1')+';';
+        const item = el('strong', undefined, option.itemName);
+        item.style.cssText = 'font-size:15px;overflow-wrap:anywhere;';
+        const slot = el('small', undefined, slotLabels[option.slot] ?? option.slot);
+        slot.style.cssText = 'color:#a9cbd2;font-size:11px;';
+        const reward = el('small', undefined, 'Sacrificar → +1 nível · +3 atributos');
+        reward.style.cssText = 'margin-top:3px;color:#f2d99b;font-size:10px;font-weight:800;';
+        button.append(item,slot,reward);
+        button.addEventListener('click', async () => {
+          if (this.oracleActionPending || !this.onOracleSacrifice || waitingForLeader) return;
+          const confirmed = window.confirm(
+            'Sacrificar '+option.itemName+' de '+option.heroName+'? O item será destruído permanentemente. '+
+            option.heroName+' receberá 1 nível e 3 pontos de atributo.',
+          );
+          if (!confirmed) return;
+          this.oracleActionPending = true;
+          button.disabled = true;
+          button.textContent = 'O Oráculo está realizando a troca...';
+          try {
+            const saved = await this.onOracleSacrifice!(option.classId, option.persistentItemId);
+            if (saved && this.campaign.sacrificeOracleItem(option.heroUid, option.instanceId, option.slot)) {
+              this.oracleSelectedHeroUid = null;
+              this.render();
+              return;
+            }
+          } catch (error) {
+            console.error('Falha inesperada ao concluir o sacrifício do Oráculo:', error);
+          }
+          this.oracleActionPending = false;
+          window.alert('Não foi possível concluir o sacrifício. O item foi mantido; tente novamente.');
+          this.renderOracle();
+        });
+        list.append(button);
+      }
+      contentPanel.append(selectedHeading,instruction,list);
     }
 
     const decline = el('button', undefined, waitingForLeader
@@ -922,10 +992,11 @@ export class SidePanel {
       'opacity:'+(decline.disabled?'.6':'1')+';box-shadow:0 4px 12px #0007;';
     decline.addEventListener('click', () => {
       if (waitingForLeader || this.oracleActionPending) return;
+      this.oracleSelectedHeroUid = null;
       if (this.campaign.continueAfterOracle()) this.render();
     });
 
-    center.append(heading,list,decline);
+    center.append(heading,contentPanel,decline);
 
     const bubble = this.buildMerchantSpeech(
       'O abismo sempre cobra um preço. Entregue uma relíquia, e concederei ao seu portador o poder de mais um nível.',
