@@ -48,7 +48,7 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  width: min(640px, 48vw);
+  width: min(720px, 76vw);
   min-height: 184px;
   padding: 0;
   color: #ffe16b;
@@ -66,8 +66,8 @@ button {
 }
 
 .prep-profile > div {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1;
+  min-width: max-content;
   overflow: visible;
   padding-top: 32px;
 }
@@ -75,8 +75,9 @@ button {
 .prep-profile strong {
   display: block;
   display: block;
-  width: 100%;
-  max-width: 100%;
+  width: max-content;
+  min-width: max-content;
+  max-width: none;
   padding: 8px 10px;
   border-radius: 0 28px 28px 0;
   background: #38242b;
@@ -84,10 +85,8 @@ button {
   font-size: clamp(8px, .85vw, 12px);
   letter-spacing: 0;
   line-height: 1.6;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 0;
-  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .prep-profile button {
@@ -96,9 +95,7 @@ button {
 
 .prep-profile > div > div {
   display: inline-block;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   margin-top: 6px;
   padding: 7px 12px;
   border-radius: 18px;
@@ -2127,6 +2124,7 @@ button:disabled,
 
 /* Em monitores baixos, reduz dimensões antes que os controles sejam cortados. */
 @media (max-height: 800px) {
+  .prep-menu { padding-top: 190px !important; }
   button,
   [role="button"],
   .btn {
