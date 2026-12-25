@@ -48,10 +48,11 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  width: min(720px, 76vw);
+  width: min(640px, 48vw);
   min-height: 184px;
   padding: 0;
   color: #ffe16b;
+  box-sizing: border-box;
 }
 
 .prep-avatar {
@@ -65,8 +66,8 @@ button {
 }
 
 .prep-profile > div {
-  flex: 1;
-  min-width: max-content;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: visible;
   padding-top: 32px;
 }
@@ -83,11 +84,10 @@ button {
   font-size: clamp(8px, .85vw, 12px);
   letter-spacing: 0;
   line-height: 1.6;
-  white-space: nowrap;
-  overflow-wrap: normal;
-  width: max-content;
-  min-width: max-content;
-  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .prep-profile button {
@@ -96,6 +96,9 @@ button {
 
 .prep-profile > div > div {
   display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   margin-top: 6px;
   padding: 7px 12px;
   border-radius: 18px;
@@ -116,7 +119,7 @@ button {
 
 .prep-menu {
   min-width: 0;
-  padding-top: 160px;
+  padding-top: 196px;
 }
 
 .prep-game-title,
