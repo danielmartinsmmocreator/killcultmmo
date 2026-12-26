@@ -867,8 +867,8 @@ export class SidePanel {
     const center = el('div');
     center.style.cssText =
       'grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;' +
-      'justify-content:center;gap:clamp(10px,2vh,20px);padding:clamp(12px,3vw,42px);' +
-      'padding-bottom:clamp(120px,18vh,160px);box-sizing:border-box;overflow:auto;z-index:2;';
+      'justify-content:center;gap:clamp(7px,1.25vh,14px);padding:clamp(10px,2vw,28px);' +
+      'padding-bottom:clamp(10px,2vh,24px);box-sizing:border-box;min-height:0;overflow:hidden;z-index:2;';
 
     const eyebrow = el('p', undefined, 'ENCONTRO INESPERADO');
     eyebrow.style.cssText = 'margin:0;color:#d6b66b;font-size:11px;font-weight:900;letter-spacing:.2em;text-shadow:0 2px 8px #000;';
