@@ -865,9 +865,29 @@ export class BattleScene extends Phaser.Scene {
       this.drawHpBar(view, unit);
       this.updateFacing(view, unit);
       view.stunMarker
-        .setText(unit.petrified ? '🗿' : (unit.poisonedTurns ?? 0) > 0 ? `☠${unit.poisonedTurns}` : (unit.trappedTurns ?? 0) > 0 ? `⛓${unit.trappedTurns}` : 'Zz')
-        .setColor(unit.petrified ? '#67e8f9' : (unit.poisonedTurns ?? 0) > 0 ? '#4ade80' : (unit.trappedTurns ?? 0) > 0 ? '#f59e0b' : '#facc15')
-        .setVisible(unit.hp > 0 && (unit.stunned || Boolean(unit.petrified) || (unit.poisonedTurns ?? 0) > 0 || (unit.trappedTurns ?? 0) > 0));
+        .setText(
+          unit.petrified ? '🗿'
+            : (unit.sinfulChainsTurns ?? 0) > 0 ? `⛓${unit.sinfulChainsTurns}`
+              : (unit.poisonedTurns ?? 0) > 0 ? `☠${unit.poisonedTurns}`
+                : (unit.trappedTurns ?? 0) > 0 ? `🕳${unit.trappedTurns}`
+                  : 'Zz',
+        )
+        .setColor(
+          unit.petrified ? '#67e8f9'
+            : (unit.sinfulChainsTurns ?? 0) > 0 ? '#c084fc'
+              : (unit.poisonedTurns ?? 0) > 0 ? '#4ade80'
+                : (unit.trappedTurns ?? 0) > 0 ? '#f59e0b'
+                  : '#facc15',
+        )
+        .setVisible(
+          unit.hp > 0 && (
+            unit.stunned ||
+            Boolean(unit.petrified) ||
+            (unit.sinfulChainsTurns ?? 0) > 0 ||
+            (unit.poisonedTurns ?? 0) > 0 ||
+            (unit.trappedTurns ?? 0) > 0
+          ),
+        );
     }
 
     this.updateOutcomeOverlay();
