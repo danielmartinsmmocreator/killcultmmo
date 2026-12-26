@@ -2,6 +2,7 @@ import type { Campaign } from '../game/core/Campaign';
 import type { EquipmentSlot, Position, Unit } from '../game/types';
 import { ITEM_DEFINITIONS } from '../game/data/items';
 import { CAMPAIGN_FLOORS } from '../game/data/encounters';
+import { CLASS_MULTIPLIERS } from '../game/core/progression';
 import { MONSTER_DEFINITIONS, HARPY, SATYR, CYCLOPS, GORGON, MINOTAUR, UNDERWORLD_HOUND, UNDERWORLD_WRAITH, CARD_SOLDIER, WHITE_RABBIT, GIANT_CATERPILLAR, MAD_MUSHROOM, THORN_PLANT } from '../game/data/monsters';
 import { GOBLIN_CHIEF, ABYSS_IDOL, CRIMSON_COUNTESS, DRACULA, MEDUSA, HADES, CHESHIRE_CAT, QUEEN_OF_HEARTS } from '../game/data/bosses';
 import warriorSprite from '../assets/sprites/warrior.png';
@@ -175,6 +176,148 @@ export class PreparationScreen {
       document.body.append(overlay);
       confirm.focus();
     });
+  }
+
+  private openAttributesModal(hero: Unit, goldBalance: HTMLElement, levelLine: HTMLElement, worldLevel: number): void {
+    const progression = hero.progression;
+    if (!progression) return;
+
+    const modal = document.createElement('div');
+    modal.className = 'prep-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,7,18,.84);backdrop-filter:blur(4px);';
+    const dialog = document.createElement('div');
+    dialog.className = 'prep-modal-card';
+    dialog.style.cssText = 'box-sizing:border-box;width:min(820px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(16px,3vw,26px);border:2px solid #76502f;border-radius:4px;background:#160d1a;color:#ffe16b;font-family:"Press Start 2P",monospace;box-shadow:0 18px 60px #000c;';
+    const title = document.createElement('h2');
+    title.textContent = 'Atributos · ' + hero.definition.name;
+    title.style.cssText = 'margin:0 0 8px;font-size:clamp(15px,2.4vw,24px);line-height:1.8;color:#ffe16b;';
+    const level = document.createElement('p');
+    level.style.cssText = 'margin:0 0 16px;font-size:clamp(9px,1.3vw,13px);line-height:1.8;color:#ffe16b;';
+    const content = document.createElement('div');
+    content.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);';
+    const attributes = document.createElement('div');
+    attributes.style.cssText = 'display:grid;align-content:start;gap:9px;min-width:0;';
+    const combat = document.createElement('div');
+    combat.style.cssText = 'display:grid;align-content:start;gap:9px;min-width:0;';
+    const footer = document.createElement('div');
+    footer.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;';
+    const note = document.createElement('p');
+    note.textContent = 'A distribuição, compra e redefinição só podem ser feitas na base. O ouro temporário da expedição não pode ser usado.';
+    note.style.cssText = 'margin:14px 0 0;color:#cbd5e1;font:12px/1.6 system-ui,sans-serif;';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Fechar';
+    close.style.cssText = STYLE.button + 'font-family:inherit;font-size:10px;padding:9px 12px;';
+    close.addEventListener('click', () => modal.remove());
+
+    const multiplier = CLASS_MULTIPLIERS[hero.definition.id] ?? { damage: 1, hp: 1, defense: 1 };
+    const attributeRows: Array<{ label: string; key: 'strength' | 'vitality' | 'defense' }> = [
+      { label: 'Força', key: 'strength' },
+      { label: 'Vitalidade', key: 'vitality' },
+      { label: 'Defesa', key: 'defense' },
+    ];
+    const makeMetric = (label: string, value: string, large = false): HTMLElement => {
+      const row = document.createElement('div');
+      row.style.cssText = 'box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:10px;background:#101723;color:#ffe16b;';
+      const name = document.createElement('span');
+      name.textContent = label;
+      name.style.cssText = 'font-size:clamp(9px,1.2vw,13px);line-height:1.6;overflow-wrap:anywhere;';
+      const amount = document.createElement('strong');
+      amount.textContent = value;
+      amount.style.cssText = 'font-size:' + (large ? 'clamp(17px,2.2vw,24px)' : 'clamp(12px,1.5vw,17px)') + ';white-space:nowrap;';
+      row.append(name, amount);
+      return row;
+    };
+    const buy = document.createElement('button');
+    buy.type = 'button';
+    buy.textContent = 'Comprar 1 ponto · 10.000 ouro';
+    buy.style.cssText = STYLE.button + 'font-family:inherit;font-size:9px;line-height:1.8;';
+    const resetCost = progression.level * 200;
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.textContent = 'Redefinir atributos · ' + resetCost.toLocaleString('pt-BR') + ' ouro';
+    reset.style.cssText = STYLE.button + 'font-family:inherit;font-size:9px;line-height:1.8;';
+    const refresh = (): void => {
+      level.textContent = 'Nível ' + progression.level + ' · ' + progression.unspentAttributePoints + ' ponto(s) disponíveis';
+      attributes.replaceChildren();
+      for (const attribute of attributeRows) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px;background:#101723;color:#ffe16b;';
+        const label = document.createElement('strong');
+        label.textContent = attribute.label;
+        label.style.cssText = 'font-size:clamp(9px,1.2vw,13px);';
+        const value = document.createElement('strong');
+        value.textContent = String(progression.attributes[attribute.key]);
+        value.style.cssText = 'font-size:clamp(13px,1.7vw,19px);';
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.textContent = '+1';
+        add.style.cssText = STYLE.button + 'padding:6px 10px;font-family:inherit;font-size:10px;min-width:48px;';
+        add.disabled = progression.unspentAttributePoints < 1 || !this.onAllocateBaseAttribute;
+        add.addEventListener('click', async () => {
+          add.disabled = true;
+          const saved = await this.onAllocateBaseAttribute?.(hero.definition.id, attribute.key);
+          if (!saved) { add.disabled = false; return; }
+          progression.unspentAttributePoints = Math.max(0, progression.unspentAttributePoints - 1);
+          progression.attributes[attribute.key] += 1;
+          if (attribute.key === 'strength') hero.damage += 1;
+          else if (attribute.key === 'vitality') {
+            hero.maxHp += 5;
+            hero.hp = Math.min(hero.maxHp, hero.hp + 5);
+          }
+          refresh();
+        });
+        row.append(label, value, add);
+        attributes.append(row);
+      }
+      combat.replaceChildren(
+        makeMetric('Dano', String(Math.round(hero.damage * multiplier.damage)), true),
+        makeMetric('Vida', hero.hp + '/' + hero.maxHp),
+        makeMetric('Redução dano', String(Math.floor(progression.attributes.defense * multiplier.defense / 2))),
+      );
+      buy.disabled = this.campaign.gold < 10000 || !this.onBuyBaseAttributePoint;
+      reset.disabled = this.campaign.gold < resetCost || !this.onResetBaseAttributes;
+    };
+    buy.addEventListener('click', async () => {
+      if (!(await this.confirmInGame('Comprar ponto de atributo', 'Deseja comprar 1 ponto de atributo para ' + hero.definition.name + ' por 10.000 ouro?', 'Comprar por 10.000 ouro'))) return;
+      buy.disabled = true;
+      const saved = await this.onBuyBaseAttributePoint?.(hero.definition.id);
+      if (!saved) { refresh(); return; }
+      this.campaign.gold = Math.max(0, this.campaign.gold - 10000);
+      goldBalance.textContent = '🪙 Ouro disponível: ' + this.campaign.gold.toLocaleString('pt-BR');
+      levelLine.textContent = 'ANDAR MÁXIMO ' + this.highestFloor + ' · NÍVEL MUNDIAL ' + worldLevel + ' · OURO ' + this.campaign.gold.toLocaleString('pt-BR');
+      progression.unspentAttributePoints += 1;
+      refresh();
+    });
+    reset.addEventListener('click', async () => {
+      if (!(await this.confirmInGame('Redefinir atributos', 'Deseja redefinir os atributos de ' + hero.definition.name + ' por ' + resetCost.toLocaleString('pt-BR') + ' ouro? Os pontos gastos voltarão para a reserva.', 'Redefinir'))) return;
+      reset.disabled = true;
+      const saved = await this.onResetBaseAttributes?.(hero.definition.id);
+      if (!saved) { refresh(); return; }
+      this.campaign.gold = Math.max(0, this.campaign.gold - resetCost);
+      goldBalance.textContent = '🪙 Ouro disponível: ' + this.campaign.gold.toLocaleString('pt-BR');
+      levelLine.textContent = 'ANDAR MÁXIMO ' + this.highestFloor + ' · NÍVEL MUNDIAL ' + worldLevel + ' · OURO ' + this.campaign.gold.toLocaleString('pt-BR');
+      const refunded = progression.attributes.strength + progression.attributes.vitality + progression.attributes.defense;
+      hero.damage = Math.max(0, hero.damage - progression.attributes.strength);
+      hero.maxHp = Math.max(1, hero.maxHp - progression.attributes.vitality * 5);
+      hero.hp = Math.min(hero.hp, hero.maxHp);
+      progression.attributes = { strength: 0, vitality: 0, defense: 0 };
+      progression.unspentAttributePoints += refunded;
+      refresh();
+    });
+
+    footer.append(buy, reset, close);
+    content.append(attributes, combat);
+    dialog.append(title, level, content, footer, note);
+    modal.append(dialog);
+    modal.addEventListener('click', (event) => { if (event.target === modal) modal.remove(); });
+    const responsive = document.createElement('style');
+    responsive.textContent = '@media(max-width:560px){.prep-attributes-content{grid-template-columns:1fr!important}.prep-attributes-dialog{padding:14px!important}}';
+    content.className = 'prep-attributes-content';
+    dialog.classList.add('prep-attributes-dialog');
+    modal.append(responsive);
+    document.body.append(modal);
+    refresh();
   }
 
   private async persistEquipmentChange(): Promise<void> {
@@ -551,7 +694,7 @@ export class PreparationScreen {
       const actions=document.createElement('div');actions.className='prep-hero-actions';
       const add=document.createElement('button');add.type='button';add.textContent=chosen?'Remover':'Adicionar';add.style.cssText=STYLE.button;add.disabled=hero.hp<=0||(!chosen&&this.selectedUids.size>=3);add.addEventListener('click',()=>{if(chosen){if(this.selectedUids.size>1)this.selectedUids.delete(hero.uid);else this.message='A equipe precisa ter pelo menos um herói.';}else{this.selectedUids.add(hero.uid);this.selectedHero=hero;const pos=this.findFreePosition();if(pos)this.positions.set(hero.uid,pos);}this.render();});
       const inv=document.createElement('button');inv.type='button';inv.textContent='Inventário';inv.style.cssText=STYLE.button;inv.addEventListener('click',()=>{this.selectedHero=hero;this.inventoryView='character';this.inventoryOpen=true;this.render();});
-      const attrs=document.createElement('button');attrs.type='button';attrs.textContent='Atributos';attrs.style.cssText=STYLE.button;attrs.addEventListener('click',()=>{this.selectedHero=hero;const p=hero.progression;if(!p)return;const modal=document.createElement('div');modal.className='prep-modal';const dialog=document.createElement('div');dialog.className='prep-modal-card';const title=document.createElement('h2');title.textContent='Atributos · '+hero.definition.name;const level=document.createElement('p');const stats=document.createElement('div');stats.style.cssText='display:grid;gap:8px;margin:14px 0;';const actionsPanel=document.createElement('div');actionsPanel.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;';const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText=STYLE.button;close.addEventListener('click',()=>modal.remove());const refresh=()=>{level.textContent='Nível '+p.level+' · '+p.unspentAttributePoints+' ponto(s) disponíveis';stats.replaceChildren();for(const [label,key] of [['Força','strength'],['Vitalidade','vitality'],['Defesa','defense']] as const){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#101723;border-radius:6px;';const name=document.createElement('span');name.textContent=label;const value=document.createElement('strong');value.textContent=String(p.attributes[key]);const addPoint=document.createElement('button');addPoint.type='button';addPoint.textContent='+1';addPoint.style.cssText=STYLE.button+'padding:5px 10px;';addPoint.disabled=p.unspentAttributePoints<1||!this.onAllocateBaseAttribute;addPoint.addEventListener('click',async()=>{addPoint.disabled=true;const saved=await this.onAllocateBaseAttribute?.(hero.definition.id,key);if(saved){p.unspentAttributePoints=Math.max(0,p.unspentAttributePoints-1);p.attributes[key]+=1;if(key==='strength')hero.damage+=1;else if(key==='vitality'){hero.maxHp+=5;hero.hp=Math.min(hero.maxHp,hero.hp+5);}refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else addPoint.disabled=false;});row.append(name,value,addPoint);stats.append(row);}for(const [label,value] of [['Vida',hero.hp+'/'+hero.maxHp],['Dano',String(hero.damage)]]){const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;padding:9px;background:#101723;border-radius:6px;';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);stats.append(row);}};refresh();const buy=document.createElement('button');buy.type='button';buy.textContent='Comprar 1 ponto · 10.000 ouro';buy.style.cssText=STYLE.button;buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;buy.addEventListener('click',async()=>{if(!(await this.confirmInGame('Comprar ponto de atributo', 'Deseja comprar 1 ponto de atributo para '+hero.definition.name+' por 10.000 ouro?', 'Comprar por 10.000 ouro')))return;buy.disabled=true;const saved=await this.onBuyBaseAttributePoint?.(hero.definition.id);if(saved){this.campaign.gold=Math.max(0,this.campaign.gold-10000);goldBalance.textContent='🪙 Ouro disponível: '+this.campaign.gold.toLocaleString('pt-BR');levelLine.textContent='ANDAR MÁXIMO '+this.highestFloor+' · NÍVEL MUNDIAL '+worldLevel+' · OURO '+this.campaign.gold.toLocaleString('pt-BR');p.unspentAttributePoints+=1;refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else buy.disabled=false;});const reset=document.createElement('button');reset.type='button';const resetCost=p.level*200;reset.textContent='Redefinir atributos · '+resetCost.toLocaleString('pt-BR')+' ouro';reset.style.cssText=STYLE.button;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;reset.addEventListener('click',async()=>{if(!(await this.confirmInGame('Redefinir atributos', 'Deseja redefinir os atributos de '+hero.definition.name+' por '+resetCost.toLocaleString('pt-BR')+' ouro? Os pontos gastos voltarão para a reserva.', 'Redefinir')))return;reset.disabled=true;const saved=await this.onResetBaseAttributes?.(hero.definition.id);if(saved){this.campaign.gold=Math.max(0,this.campaign.gold-resetCost);goldBalance.textContent='🪙 Ouro disponível: '+this.campaign.gold.toLocaleString('pt-BR');levelLine.textContent='ANDAR MÁXIMO '+this.highestFloor+' · NÍVEL MUNDIAL '+worldLevel+' · OURO '+this.campaign.gold.toLocaleString('pt-BR');const refunded=p.attributes.strength+p.attributes.vitality+p.attributes.defense;hero.damage=Math.max(0,hero.damage-p.attributes.strength);hero.maxHp=Math.max(1,hero.maxHp-p.attributes.vitality*5);hero.hp=Math.min(hero.hp,hero.maxHp);p.attributes={strength:0,vitality:0,defense:0};p.unspentAttributePoints+=refunded;refresh();buy.disabled=this.campaign.gold<10000||!this.onBuyBaseAttributePoint;reset.disabled=this.campaign.gold<resetCost||!this.onResetBaseAttributes;}else reset.disabled=false;});const note=document.createElement('p');note.textContent='A distribuição, compra e redefinição só podem ser feitas na base. O ouro temporário da expedição não pode ser usado.';note.style.cssText='color:#cbd5e1;font-size:.85rem;';actionsPanel.append(buy,reset);dialog.append(title,level,stats,actionsPanel,note,close);modal.append(dialog);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});document.body.append(modal);});
+      const attrs=document.createElement('button');attrs.type='button';attrs.textContent='Atributos';attrs.style.cssText=STYLE.button;attrs.addEventListener('click',()=>{this.selectedHero=hero;this.openAttributesModal(hero,goldBalance,levelLine,worldLevel);});
       actions.append(add,inv,attrs);card.append(actions);heroStrip.append(card);
     }
     right.append(heroStrip);
