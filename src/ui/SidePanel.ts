@@ -520,7 +520,7 @@ export class SidePanel {
     this.encounterEl.textContent = this.campaign.encounterLabel;
     this.encounterEl.className = `encounter-chip encounter-chip--${this.campaign.encounterType}`;
     this.floorNameEl.textContent = this.campaign.floor.name;
-    this.modeEl.textContent = MODE_LABEL[status];
+    this.modeEl.textContent = this.campaign.isWandererVictory ? 'Extração obrigatória' : MODE_LABEL[status];
     this.modeEl.dataset.mode = status;
 
     this.turnEl.textContent = String(this.state.turn);
@@ -533,11 +533,11 @@ export class SidePanel {
 
     this.renderCampaignEnd(status, floor);
     this.extractButton.hidden = this.cooperativeMode || !this.campaign.canExtract;
-    this.advanceButton.hidden = status !== 'floor-cleared';
+    this.advanceButton.hidden = status !== 'floor-cleared' || this.campaign.isWandererVictory;
     this.advanceButton.disabled = this.cooperativeMode && !this.cooperativeLeader;
     if (this.cooperativeMode && status === 'floor-cleared') this.advanceButton.textContent = this.cooperativeLeader ? 'Continuar para o próximo andar' : 'Aguardando o líder avançar';
     this.boardActions.hidden = this.advanceButton.hidden && this.extractButton.hidden;
-    this.retreatButton.hidden = this.cooperativeMode || status === 'defeated' || status === 'completed';
+    this.retreatButton.hidden = this.cooperativeMode || status === 'defeated' || status === 'completed' || this.campaign.isWandererVictory;
     this.retreatButton.disabled = this.campaign.hasPendingMerchant || this.campaign.hasPendingOracle || this.campaign.hasPendingWoundedStranger;
     this.renderTelegraphs();
     this.renderMerchant();
@@ -801,8 +801,7 @@ export class SidePanel {
     this.merchantModal.replaceChildren(stage);
   }
 
-  /** Cena de diálogo do Oráculo das Profundezas, no mesmo formato do Mercador. */
-  /** Encontro narrativo do homem ferido; a opção de furtar será adicionada posteriormente. */
+  /** Encontro narrativo do homem ferido, com opções de ajudar, furtar ou ignorar. */
   private renderWoundedStranger(): void {
     if (!this.campaign.hasPendingWoundedStranger) {
       this.woundedStrangerModal.hidden = true;
@@ -887,7 +886,7 @@ export class SidePanel {
       'Entre os rasgos do tecido, algo dourado reflete a luz das tochas: um colar antigo, bonito demais para alguém que aparenta não ter mais nada.';
 
     const actions = el('div');
-    actions.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%);';
+    actions.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(700px,100%);';
     const buttonStyle =
       'min-height:48px;padding:12px 16px;border:1px solid #b89558;background:linear-gradient(180deg,#51402b,#2a2118);' +
       'color:#f4e6ca;font-weight:900;font-size:clamp(13px,1.3vw,16px);cursor:pointer;box-shadow:inset 0 1px 0 #fff2,0 5px 14px #0008;';
@@ -895,11 +894,17 @@ export class SidePanel {
     help.type = 'button';
     help.style.cssText = buttonStyle + 'border-color:#c5a45e;background:linear-gradient(180deg,#80622e,#493319);';
     help.addEventListener('click', () => { if (this.campaign.helpWoundedStranger()) this.render(); });
+    const steal = el('button', undefined, 'Furtar o colar');
+    steal.type = 'button';
+    steal.style.cssText = buttonStyle + 'border-color:#8b5cf6;background:linear-gradient(180deg,#49336f,#241936);';
+    steal.addEventListener('click', () => {
+      if (this.campaign.stealWoundedStrangerNecklace()) this.render();
+    });
     const ignore = el('button', undefined, 'Ignorar e seguir');
     ignore.type = 'button';
     ignore.style.cssText = buttonStyle + 'border-color:#786b5b;background:linear-gradient(180deg,#403a33,#211e1a);';
     ignore.addEventListener('click', () => { if (this.campaign.ignoreWoundedStranger()) this.render(); });
-    actions.append(help,ignore);
+    actions.append(help,steal,ignore);
     center.append(eyebrow,heading,description,actions);
 
     const speechBackground = el('div');
@@ -1195,7 +1200,9 @@ export class SidePanel {
         break;
       case 'floor-cleared':
         this.bannerEl.className = 'banner banner--cleared';
-        this.bannerEl.textContent = `Andar ${floor} concluído! Todos os monstros foram derrotados.`;
+        this.bannerEl.textContent = this.campaign.isWandererVictory
+          ? 'O Peregrino Esquecido foi derrotado! Faça a extração para garantir o Anel do Peregrino.'
+          : `Andar ${floor} concluído! Todos os monstros foram derrotados.`;
         this.advanceButton.textContent = `Avançar para o andar ${floor + 1}`;
         break;
       case 'completed':
@@ -1484,6 +1491,7 @@ export class SidePanel {
       text += ` · ${def.ability.name}: ${unit.abilityUsed ? 'usada' : 'pronta'}`;
     }
     if (unit.stunned) text += ' · Atordoado';
+    if ((unit.sinfulChainsTurns ?? 0) > 0) text += ' · Correntes do Pecado';
     return text;
   }
 }

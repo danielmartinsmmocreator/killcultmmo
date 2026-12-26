@@ -191,6 +191,10 @@ export class GameState {
     this.selectedUnitUid = heroUid;
     this.targetingState = null;
 
+    if ((hero.sinfulChainsTurns ?? 0) > 0 && action.type === 'attack') {
+      this.addLog(`${hero.definition.name} está preso pelas Correntes do Pecado e não consegue atacar.`, 'monster');
+      return this.passTurn();
+    }
     if (hero.petrified) {
       hero.petrified = false;
       this.addLog(`${hero.definition.name} se liberta da petrificação e perde sua ação neste turno.`, 'monster');
@@ -403,6 +407,7 @@ export class GameState {
       unit.definition.ability !== undefined &&
       !unit.abilityUsed &&
       !unit.petrified &&
+      ((unit.sinfulChainsTurns ?? 0) <= 0 || unit.definition.ability.id === 'exura') &&
       (unit.definition.ability.id !== 'exura' || this.heroes.some((hero) => hero.hp < hero.maxHp))
     );
   }
@@ -668,6 +673,11 @@ export class GameState {
     const hero = this.selectedUnit;
     const ability = hero?.definition.ability;
     if (!hero || !ability) return false;
+    if ((hero.sinfulChainsTurns ?? 0) > 0 && ability.id !== 'exura') {
+      this.setNotice(`${hero.definition.name} está preso pelas Correntes do Pecado e não pode atacar neste turno.`);
+      this.emit('targeting');
+      return false;
+    }
     if (hero.petrified) {
       this.setNotice(`${hero.definition.name} está petrificado e não pode usar habilidades neste turno.`);
       this.emit('targeting');
@@ -1099,6 +1109,25 @@ export class GameState {
       }
     }
 
+    if (monster.definition.id === 'forgotten-pilgrim') {
+      const previousPhase = this.specialBossCycles.get(monster.uid) ?? 1;
+      const hpRatio = monster.hp / monster.maxHp;
+      const phase = hpRatio <= 0.35 ? 3 : hpRatio <= 0.70 ? 2 : 1;
+      if (phase !== previousPhase) {
+        this.specialBossCycles.set(monster.uid, phase);
+        this.addLog(phase === 2
+          ? 'O Peregrino abandona a falsa fragilidade. O tabuleiro começa a se distorcer!'
+          : 'O Peregrino entra em desespero. Seu último testamento será devastador!', 'ability');
+      }
+      if (this.currentTurn % 4 === 0 && this.heroes.length > 0) {
+        const target = this.heroes[Math.floor(Math.random() * this.heroes.length)];
+        target.sinfulChainsTurns = 4;
+        this.addLog(`CORRENTES DO PECADO! ${target.definition.name} foi acorrentado e não poderá atacar pelos próximos 3 turnos.`, 'monster');
+        this.effect = { id: 'telegraph', cells: unitCells(target) };
+        return true;
+      }
+    }
+
     if (monster.definition.id === 'yamata-no-orochi') {
       const stage = ((this.specialBossCycles.get(monster.uid) ?? 0) % 3) + 1;
       this.specialBossCycles.set(monster.uid, stage);
@@ -1135,6 +1164,10 @@ export class GameState {
     this.updateOutcome();
     if (this.isOver) return;
     for (const hero of this.heroRoster) {
+      if ((hero.sinfulChainsTurns ?? 0) > 0) {
+        hero.sinfulChainsTurns = Math.max(0, (hero.sinfulChainsTurns ?? 0) - 1);
+        if (hero.sinfulChainsTurns === 0) this.addLog(`${hero.definition.name} foi libertado das Correntes do Pecado!`, 'hero');
+      }
       if ((hero.trappedTurns ?? 0) > 0) {
         hero.trappedTurns = Math.max(0, (hero.trappedTurns ?? 0) - 1);
         if (hero.trappedTurns === 0) this.addLog(`${hero.definition.name} conseguiu se soltar da areia movediça!`, 'hero');
@@ -1160,6 +1193,10 @@ export class GameState {
   }
 
   private heroAct(hero: Unit): boolean {
+    if ((hero.sinfulChainsTurns ?? 0) > 0) {
+      this.addLog(`${hero.definition.name} está preso pelas Correntes do Pecado e não pode atacar.`, 'monster');
+      return true;
+    }
     if (hero.petrified) {
       hero.petrified = false;
       this.addLog(`${hero.definition.name} se liberta da petrificação e perde sua ação neste turno.`, 'monster');
@@ -1530,8 +1567,21 @@ export class GameState {
    * golpe pendente por chefe. Retorna true se anunciou (isso conta como a ação do chefe).
    */
   private tryAnnounceTelegraph(boss: Unit): boolean {
-    const config = boss.definition.telegraph;
+    const baseConfig = boss.definition.telegraph;
     const state = boss.telegraph;
+    const pilgrimRatio = boss.definition.id === 'forgotten-pilgrim' ? boss.hp / boss.maxHp : 1;
+    const pilgrimPhase = pilgrimRatio <= 0.35 ? 3 : pilgrimRatio <= 0.70 ? 2 : 1;
+    const config = boss.definition.id === 'forgotten-pilgrim' && baseConfig
+      ? {
+          ...baseConfig,
+          cooldownTurns: pilgrimPhase === 3 ? 0 : 1,
+          attacks: baseConfig.attacks.map((attack) => ({
+            ...attack,
+            damage: Math.round(attack.damage * (pilgrimPhase === 1 ? 1 : pilgrimPhase === 2 ? 1.35 : 1.8)),
+            pattern: (pilgrimPhase === 1 ? attack.pattern : pilgrimPhase === 2 ? (attack.pattern === 'cross' ? 'row' : 'cross') : (attack.pattern === 'column' ? 'row' : 'column')) as 'row' | 'column' | 'cross',
+          })),
+        }
+      : baseConfig;
     if (!config || !state || !isAlive(boss)) return false;
     if (this.intents.some((intent) => intent.bossUid === boss.uid && intent.status === 'pending')) {
       return false;
@@ -1932,6 +1982,7 @@ export class GameState {
       throw new Error(`Posicionamento inválido no encontro:\n${problems.join('\n')}`);
     }
     this.allUnits = battle.units;
+    for (const unit of this.allUnits) unit.sinfulChainsTurns = 0;
     this.obstacleList = battle.obstacles;
     this.currentFloor = battle.floor ?? 0;
     this.sandTrapCells = [];

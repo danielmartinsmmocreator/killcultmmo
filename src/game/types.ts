@@ -129,6 +129,8 @@ export interface Unit {
   stunned: boolean;
   /** Petrificada pela Medusa: perde o próximo turno inteiro. */
   petrified?: boolean;
+  /** Turnos restantes preso pelas Correntes do Pecado; não pode atacar nem usar habilidades. */
+  sinfulChainsTurns?: number;
   /** Turnos restantes preso em areia movediça; ainda pode atacar e usar habilidades. */
   trappedTurns?: number;
   /** Turnos restantes de veneno aplicado pela Bruxa Má do Oeste. */

@@ -72,6 +72,8 @@ export class Campaign {
   private merchantPending = false;
   private oraclePending = false;
   private woundedStrangerPending = false;
+  private woundedStrangerBattleActive = false;
+  private woundedStrangerRewardGranted = false;
   private merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
   private readonly merchantPurchased = new Set<'damage' | 'defense' | 'luck'>();
   /** Itens já consolidados em extrações anteriores; os novos são temporários até extrair. */
@@ -127,8 +129,15 @@ export class Campaign {
       (event) => onProgressionEvent?.({ ...event, ...(event.kind === 'kill' || event.kind === 'discover' || event.kind === 'bestiary-kill' ? { floor: this.floorNumber } : {}) }),
     );
     this.battle.subscribe(() => {
-      this.collectMonsterRewards();
+      if (!this.woundedStrangerBattleActive) this.collectMonsterRewards();
       if (this.battle.outcome === 'defeat') this.loseExpeditionItems();
+      if (this.woundedStrangerBattleActive && this.battle.outcome === 'victory' && !this.woundedStrangerRewardGranted) {
+        this.woundedStrangerRewardGranted = true;
+        if (!this.inventory.allItems.some((item) => item.definitionId === 'wanderer-ring')) {
+          this.inventory.add('wanderer-ring', this.floorNumber);
+          this.rewardMessages.push('Anel do Peregrino');
+        }
+      }
     });
   }
 
@@ -264,6 +273,8 @@ export class Campaign {
       merchantPending: this.merchantPending,
       oraclePending: this.oraclePending,
       woundedStrangerPending: this.woundedStrangerPending,
+      woundedStrangerBattleActive: this.woundedStrangerBattleActive,
+      woundedStrangerRewardGranted: this.woundedStrangerRewardGranted,
       merchantBuffs: { ...this.merchantBuffs },
       merchantPurchased: [...this.merchantPurchased],
       inventory: this.inventory.exportSnapshot(),
@@ -300,6 +311,8 @@ export class Campaign {
     this.merchantPending = saved.merchantPending === true;
     this.oraclePending = saved.oraclePending === true;
     this.woundedStrangerPending = saved.woundedStrangerPending === true;
+    this.woundedStrangerBattleActive = saved.woundedStrangerBattleActive === true;
+    this.woundedStrangerRewardGranted = saved.woundedStrangerRewardGranted === true;
     const savedMerchantBuffs = saved.merchantBuffs && typeof saved.merchantBuffs === 'object' ? saved.merchantBuffs as Record<string, unknown> : {};
     this.merchantBuffs = {
       damagePercent: Number.isFinite(savedMerchantBuffs.damagePercent) ? Math.max(0, Math.min(100, Number(savedMerchantBuffs.damagePercent))) : 0,
@@ -388,6 +401,7 @@ export class Campaign {
   get hasPendingMerchant(): boolean { return this.merchantPending; }
   get hasPendingOracle(): boolean { return this.oraclePending; }
   get hasPendingWoundedStranger(): boolean { return this.woundedStrangerPending; }
+  get isWandererVictory(): boolean { return this.woundedStrangerBattleActive && this.battle.outcome === 'victory'; }
 
   getOracleSacrificeOptions(): OracleSacrificeOption[] {
     const options: OracleSacrificeOption[] = [];
@@ -529,7 +543,7 @@ export class Campaign {
       case 'defeat':
         return 'defeated';
       case 'victory':
-        return this.isLastFloor ? 'completed' : 'floor-cleared';
+        return this.woundedStrangerBattleActive ? 'floor-cleared' : this.isLastFloor ? 'completed' : 'floor-cleared';
       case 'ongoing':
         return 'fighting';
     }
@@ -543,7 +557,7 @@ export class Campaign {
    * depois do primeiro avanço a situação volta a 'fighting' e os demais são recusados.
    */
   advance(rollMerchant = true): boolean {
-    if (this.status !== 'floor-cleared') return false;
+    if (this.status !== 'floor-cleared' || this.woundedStrangerBattleActive) return false;
 
     this.floorIndex += 1;
     this.rewardedMonsterUids.clear();
@@ -626,8 +640,23 @@ export class Campaign {
   /** Abre o encontro do homem ferido manualmente, apenas para testes de Game Master. */
   debugSimulateWoundedStranger(): void {
     this.resetMerchantState();
+    this.woundedStrangerBattleActive = false;
+    this.woundedStrangerRewardGranted = false;
     this.woundedStrangerPending = true;
     this.battle.notifyExternalStateChange();
+  }
+
+  /** Rouba o colar e revela o Peregrino Esquecido, iniciando o combate secreto. */
+  stealWoundedStrangerNecklace(): boolean {
+    if (!this.woundedStrangerPending || this.woundedStrangerBattleActive) return false;
+    this.woundedStrangerPending = false;
+    this.woundedStrangerBattleActive = true;
+    this.woundedStrangerRewardGranted = false;
+    this.rewardMessages.length = 0;
+    // O combate secreto usa uma arena própria; reposiciona a equipe sem alterar PV ou equipamentos.
+    this.activeParty.forEach((hero, index) => { hero.position = { col: index + 1, row: 5 }; });
+    this.battle.loadEncounter(this.createWandererEncounter());
+    return true;
   }
 
   /** Ajuda o homem ferido e recebe a recompensa única deste encontro. */
@@ -732,7 +761,7 @@ export class Campaign {
 
   /** Extração manual após concluir um marco de 5 andares (ex.: andar 5). */
   get canExtract(): boolean {
-    return (this.status === 'floor-cleared' || this.status === 'completed') && (this.debugExtractionEnabled || this.floorNumber % 5 === 0);
+    return this.isWandererVictory || ((this.status === 'floor-cleared' || this.status === 'completed') && (this.debugExtractionEnabled || this.floorNumber % 5 === 0));
   }
 
   /** Consolida os itens obtidos e retorna à base ao extrair em um marco válido. */
@@ -838,6 +867,9 @@ export class Campaign {
     this.floors = this.generationSeed ? generateProceduralFloors(this.baseFloors, this.generationSeed) : this.baseFloors;
     this.lastExpeditionResult = null;
     this.lastExtractionRewards = null;
+    this.woundedStrangerBattleActive = false;
+    this.woundedStrangerRewardGranted = false;
+    this.woundedStrangerPending = false;
     this.rewardedMonsterUids.clear();
     this.rewardMessages.length = 0;
     this.rewardGold = 0;
@@ -867,12 +899,45 @@ export class Campaign {
 
   /** Encontro do andar atual, com o grupo atual. Usado pelo GameState ao iniciar e reiniciar. */
   private createEncounter(): BattleSetup {
+    if (this.woundedStrangerBattleActive) return this.createWandererEncounter();
     const config = this.floor;
     const setup = buildEncounter(config, this.activeParty, this.cooperativeMode ? COOPERATIVE_MONSTER_SCALING : { hp: 1, damage: 1 });
     return {
       ...setup,
       title: `Andar ${config.floor}/${this.floors.length} — ${ENCOUNTER_LABELS[config.type]}: ${config.name}`,
       floor: config.floor,
+    };
+  }
+
+  /** Encontro secreto independente do andar atual; floor 0 evita ativar mecânicas de chefes regulares. */
+  private createWandererEncounter(): BattleSetup {
+    const pilgrim: UnitDefinition = {
+      id: 'forgotten-pilgrim',
+      name: 'O Peregrino Esquecido',
+      team: 'monster',
+      symbol: '✦',
+      color: 0x8b5cf6,
+      maxHp: 26000,
+      damage: 245,
+      movement: 1,
+      attack: { directions: 'orthogonal', range: 2 },
+      rank: 'boss',
+      size: { width: 2, height: 2 },
+      telegraph: {
+        cooldownTurns: 1,
+        attacks: [
+          { id: 'judgment-cross', name: 'Julgamento', pattern: 'cross', targeting: 'lowest-hp-hero', damage: 320 },
+          { id: 'blood-row', name: 'Dívida de Sangue', pattern: 'row', targeting: 'nearest-hero', damage: 380 },
+          { id: 'last-testament', name: 'Último Testamento', pattern: 'column', targeting: 'lowest-hp-hero', damage: 460 },
+        ],
+      },
+    };
+    const boss = createUnit(pilgrim, { col: 2, row: 0 }, `wanderer-${this.floorNumber}`);
+    return {
+      units: [...this.activeParty, boss],
+      obstacles: [],
+      title: 'ENCONTRO SECRETO — O Peregrino Esquecido',
+      floor: 0,
     };
   }
 }
