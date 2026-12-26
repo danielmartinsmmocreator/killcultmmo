@@ -411,6 +411,8 @@ export class Campaign {
         if (!instanceId) continue;
         const persistentItemId = this.inventory.persistentIdOf(instanceId);
         const definitionId = this.inventory.definitionOf(instanceId);
+        // Relíquia única: o Anel do Peregrino nunca pode ser oferecido ao Oráculo.
+        if (definitionId === 'wanderer-ring') continue;
         const itemDefinition = definitionId ? ITEM_DEFINITIONS[definitionId] : undefined;
         if (!persistentItemId || !itemDefinition || itemDefinition.slot !== slot) continue;
         options.push({ heroUid: hero.uid, classId: hero.definition.id, heroName: hero.definition.name, heroLevel: hero.progression.level, instanceId, persistentItemId, itemName: itemDefinition.name, slot });
