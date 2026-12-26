@@ -387,7 +387,7 @@ export class GameState {
    * sem sair do tabuleiro e sem atravessar ou parar em casas ocupadas/obstáculos.
    */
   getValidMoves(unit: Unit): Position[] {
-    if (!isAlive(unit) || unit.petrified) return [];
+    if (!isAlive(unit) || unit.petrified || (unit.sinfulChainsTurns ?? 0) > 0) return [];
     return this.findMoves(unit).map((option) => option.position);
   }
 
@@ -599,8 +599,9 @@ export class GameState {
     if (this.currentPhase !== 'player') return false;
     if (this.targetingState) return false; // escolhendo alvo de habilidade: nada de mover
     const unit = this.selectedUnit;
-    if (!unit || unit.petrified || (unit.trappedTurns ?? 0) > 0) {
+    if (!unit || unit.petrified || (unit.sinfulChainsTurns ?? 0) > 0 || (unit.trappedTurns ?? 0) > 0) {
       if (unit?.petrified) this.setNotice(`${unit.definition.name} está petrificado e não pode agir neste turno.`);
+      else if (unit && (unit.sinfulChainsTurns ?? 0) > 0) this.setNotice(`${unit.definition.name} está preso pelas Correntes do Pecado e não pode se mover nem atacar por mais ${unit.sinfulChainsTurns} turno(s).`);
       else if (unit && (unit.trappedTurns ?? 0) > 0) this.setNotice(`${unit.definition.name} está preso na areia movediça por mais ${unit.trappedTurns} turno(s), mas ainda pode atacar.`);
       return false;
     }
@@ -1220,7 +1221,7 @@ export class GameState {
       const target = this.heroes[Math.floor(Math.random() * this.heroes.length)];
       target.sinfulChainsTurns = 4;
       this.addLog(
-        `CORRENTES DO PECADO! ${target.definition.name} foi acorrentado: não poderá atacar pelos próximos 3 turnos. Ainda poderá se mover e usar Exura.`,
+        `CORRENTES DO PECADO! ${target.definition.name} foi acorrentado: não poderá se mover nem atacar pelos próximos 3 turnos. Ainda poderá usar Exura.`,
         'monster',
       );
       this.effect = { id: 'telegraph', cells: unitCells(target) };
