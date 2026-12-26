@@ -445,4 +445,7 @@ add('oz-heart','Coração de Oz','amulet',71,'legendary',undefined,{"strength":4
 add('orochi-scale','Escama de Orochi','amulet',81,'legendary',undefined,{"strength":45,"vitality":40,"defense":20},8100);
 add('sisyphus-stone','Pedra do Fardo Eterno','amulet',91,'legendary',undefined,{"strength":50,"vitality":50,"defense":25},9100);
 
+// Recompensa exclusiva do encontro do Peregrino Esquecido.
+add('wanderer-ring','Anel do Peregrino','ring',1,'mythic',undefined,{strength:100,vitality:100,defense:100},0);
+
 export const ITEM_DEFINITIONS: Readonly<Record<string, ItemDefinition>> = Object.freeze(definitions);
