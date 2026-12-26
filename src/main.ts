@@ -422,7 +422,7 @@ async function resetBaseAttributes(classId: string): Promise<boolean> {
 }
 
 const EXPEDITION_PROGRESS_PREFIX = 'killcult:pending-expedition-progress:';
-let expeditionProgressSyncPromise: Promise<void> | null = null;
+let expeditionProgressSyncPromise: Promise<boolean> | null = null;
 
 function expeditionProgressKey(userId: string, expeditionId: string): string {
   return EXPEDITION_PROGRESS_PREFIX + userId + ':' + expeditionId;
