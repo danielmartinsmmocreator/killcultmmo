@@ -511,6 +511,7 @@ async function extractExpeditionAndReturn(): Promise<void> {
     p_expedition_id: activeExpeditionId,
     p_gold: rewards.gold,
     p_items: rewards.items,
+    p_special_boss_victory: campaign.isWandererVictory,
   });
 
   if (error) {
