@@ -45,7 +45,7 @@ export const XP_INCREASE_PER_LEVEL = 0.02;
 export const CLASS_MULTIPLIERS: Record<string, { damage: number; hp: number; defense: number }> = {
   warrior: { damage: 1, hp: 1.5, defense: 1.4 },
   mage: { damage: 1.35, hp: 0.75, defense: 0.65 },
-  cleric: { damage: 0.85, hp: 1, defense: 1 },
+  cleric: { damage: 0.85, hp: 1.15, defense: 1 },
   assassin: { damage: 1.25, hp: 0.85, defense: 0.75 },
   archer: { damage: 1.15, hp: 0.9, defense: 0.8 },
 };
