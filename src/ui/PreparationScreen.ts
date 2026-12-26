@@ -93,6 +93,8 @@ export class PreparationScreen {
   private inventoryRangeFilter: number | null | 'unknown' = null;
   private inventoryRarityFilter: 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' = 'all';
   private inventorySort: 'strength-desc' | 'strength-asc' | 'floor-desc' | 'floor-asc' | 'rarity-desc' | 'rarity-asc' = 'strength-desc';
+  private saleSelectionMode = false;
+  private readonly selectedSaleItems = new Set<string>();
   private devPanelOpen = false;
 
   constructor(root: HTMLElement, campaign: Campaign, onStart: () => void, playerNickname = 'JOGADOR', onEquipmentChange?: () => Promise<boolean>, onSellItem?: (instanceId: string) => Promise<number>, onSignOut?: () => Promise<void>, maxUnlockedSkipRange = 0, onSkipRange?: (range: number, cost: number) => Promise<boolean>, isGameMaster = false, onAllocateBaseAttribute?: (classId: string, attribute: 'strength' | 'vitality' | 'defense') => Promise<boolean>, onResetBaseAttributes?: (classId: string) => Promise<boolean>, onBuyBaseAttributePoint?: (classId: string) => Promise<boolean>, highestFloor = 1, onOpenGuilds?: () => void, onOpenExpeditions?: () => void, onOpenBestiary?: () => void, onSetHeroLevel?: (classId: string, level: number) => Promise<boolean>) {
@@ -679,6 +681,77 @@ export class PreparationScreen {
         return 0;
       });
     items.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-content:start;align-items:start;gap:10px;min-height:0;max-height:min(54dvh,560px);overflow-y:auto;overscroll-behavior:contain;padding:2px 10px 20px 2px;box-sizing:border-box;';
+    const saleToolbar = document.createElement('div');
+    saleToolbar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:10px;border:1px solid #475569;border-radius:9px;background:#111c2d;';
+    const saleModeButton = document.createElement('button');
+    saleModeButton.type = 'button';
+    saleModeButton.textContent = this.saleSelectionMode ? 'Cancelar seleção' : 'Selecionar itens para vender';
+    saleModeButton.style.cssText = STYLE.button + 'background:#713f12;border-color:#a16207;';
+    saleModeButton.addEventListener('click', () => {
+      this.saleSelectionMode = !this.saleSelectionMode;
+      this.selectedSaleItems.clear();
+      this.render();
+    });
+    saleToolbar.append(saleModeButton);
+    if (this.saleSelectionMode) {
+      const eligibleItems = filteredItems.filter((entry) => !equippedItemIds.has(entry.instanceId));
+      const selectedCount = this.selectedSaleItems.size;
+      const totalValue = eligibleItems
+        .filter((entry) => this.selectedSaleItems.has(entry.instanceId))
+        .reduce((sum, entry) => sum + (ITEM_DEFINITIONS[entry.definitionId]?.sellPrice ?? 0), 0);
+      const selectAll = document.createElement('button');
+      selectAll.type = 'button';
+      selectAll.textContent = 'Selecionar todos';
+      selectAll.style.cssText = STYLE.button;
+      selectAll.addEventListener('click', () => {
+        for (const entry of eligibleItems) this.selectedSaleItems.add(entry.instanceId);
+        this.render();
+      });
+      const clearSelection = document.createElement('button');
+      clearSelection.type = 'button';
+      clearSelection.textContent = 'Limpar';
+      clearSelection.style.cssText = STYLE.button;
+      clearSelection.addEventListener('click', () => {
+        this.selectedSaleItems.clear();
+        this.render();
+      });
+      const selectionSummary = document.createElement('strong');
+      selectionSummary.textContent = selectedCount + ' selecionado(s) · ' + totalValue.toLocaleString('pt-BR') + ' ouro';
+      selectionSummary.style.cssText = 'color:#fde68a;font-size:.82rem;flex:1 1 100%;';
+      const sellSelected = document.createElement('button');
+      sellSelected.type = 'button';
+      sellSelected.textContent = 'Vender selecionados (' + selectedCount + ')';
+      sellSelected.disabled = selectedCount === 0 || !this.onSellItem;
+      sellSelected.style.cssText = STYLE.button + 'background:#7f1d1d;border-color:#b91c1c;font-weight:800;opacity:' + (sellSelected.disabled ? '.45' : '1') + ';';
+      sellSelected.addEventListener('click', async () => {
+        const selected = eligibleItems.filter((entry) => this.selectedSaleItems.has(entry.instanceId));
+        if (!selected.length) return;
+        const expected = selected.reduce((sum, entry) => sum + (ITEM_DEFINITIONS[entry.definitionId]?.sellPrice ?? 0), 0);
+        if (!(await this.confirmInGame('Vender itens selecionados', 'Deseja vender ' + selected.length + ' item(ns) por aproximadamente ' + expected.toLocaleString('pt-BR') + ' ouro? Itens equipados não serão vendidos.', 'Vender itens'))) return;
+        sellSelected.disabled = true;
+        sellSelected.textContent = 'Vendendo...';
+        let soldCount = 0;
+        let earnedGold = 0;
+        const failed: string[] = [];
+        for (const entry of selected) {
+          const value = this.onSellItem ? await this.onSellItem(entry.instanceId) : 0;
+          if (value > 0) {
+            soldCount += 1;
+            earnedGold += value;
+            this.selectedSaleItems.delete(entry.instanceId);
+          } else {
+            failed.push(ITEM_DEFINITIONS[entry.definitionId]?.name ?? 'Item');
+          }
+        }
+        this.message = soldCount > 0
+          ? soldCount + ' item(ns) vendido(s) por ' + earnedGold.toLocaleString('pt-BR') + ' ouro.' + (failed.length ? ' ' + failed.length + ' não puderam ser vendidos e continuam no inventário.' : '')
+          : 'Nenhum item foi vendido. Os itens continuam no inventário.';
+        if (failed.length === 0) this.selectedSaleItems.clear();
+        this.saleSelectionMode = failed.length > 0;
+        this.render();
+      });
+      saleToolbar.append(selectAll, clearSelection, selectionSummary, sellSelected);
+    }
     for (const item of filteredItems) {
       const def = ITEM_DEFINITIONS[item.definitionId];
       if (!def) continue;
@@ -739,7 +812,25 @@ export class PreparationScreen {
       rarityTag.textContent = rarityLabels[rarity] ?? 'COMUM';
       rarityTag.style.cssText = 'font-size:.58rem;font-weight:900;letter-spacing:.04em;color:' + rarityColors[rarity] + ';';
       card.append(iconFrame, name, rarityTag);
+      const isSelectedForSale = this.selectedSaleItems.has(item.instanceId);
+      if (this.saleSelectionMode) {
+        card.style.border = isSelectedForSale ? '2px solid #facc15' : '1px solid ' + rarityColors[rarity];
+        card.style.background = isSelectedForSale ? 'linear-gradient(160deg,#574313,#1f2937)' : 'linear-gradient(160deg,#263449,#111827)';
+        const selectionMark = document.createElement('span');
+        selectionMark.textContent = isSelectedForSale ? '✓ Selecionado' : (equippedItemIds.has(item.instanceId) ? 'Equipado' : 'Selecionar');
+        selectionMark.style.cssText = 'font-size:.62rem;font-weight:900;color:' + (isSelectedForSale ? '#fde68a' : equippedItemIds.has(item.instanceId) ? '#94a3b8' : '#cbd5e1') + ';';
+        card.append(selectionMark);
+        card.disabled = equippedItemIds.has(item.instanceId);
+        card.style.opacity = card.disabled ? '.45' : '1';
+      }
       card.addEventListener('click', () => {
+        if (this.saleSelectionMode) {
+          if (equippedItemIds.has(item.instanceId)) return;
+          if (this.selectedSaleItems.has(item.instanceId)) this.selectedSaleItems.delete(item.instanceId);
+          else this.selectedSaleItems.add(item.instanceId);
+          this.render();
+          return;
+        }
         const detailModal = document.createElement('div');
         detailModal.className = 'prep-modal';
         detailModal.style.cssText = 'position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.84);backdrop-filter:blur(4px);';
@@ -850,9 +941,9 @@ export class PreparationScreen {
       items.append(card);
     }
     if (this.inventoryView === 'catalog') {
-      equipmentCard.append(equipmentTitle, inventoryTitle, filterGrid, items);
+      equipmentCard.append(equipmentTitle, inventoryTitle, filterGrid, saleToolbar, items);
     } else {
-      equipmentCard.append(equipmentTitle, slots, inventoryTitle, filterGrid, items);
+      equipmentCard.append(equipmentTitle, slots, inventoryTitle, filterGrid, saleToolbar, items);
     }
     if (filteredItems.length === 0) {
       const empty = document.createElement('p');
