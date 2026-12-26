@@ -1109,24 +1109,7 @@ export class GameState {
       }
     }
 
-    if (monster.definition.id === 'forgotten-pilgrim') {
-      const previousPhase = this.specialBossCycles.get(monster.uid) ?? 1;
-      const hpRatio = monster.hp / monster.maxHp;
-      const phase = hpRatio <= 0.35 ? 3 : hpRatio <= 0.70 ? 2 : 1;
-      if (phase !== previousPhase) {
-        this.specialBossCycles.set(monster.uid, phase);
-        this.addLog(phase === 2
-          ? 'O Peregrino abandona a falsa fragilidade. O tabuleiro começa a se distorcer!'
-          : 'O Peregrino entra em desespero. Seu último testamento será devastador!', 'ability');
-      }
-      if (this.currentTurn % 4 === 0 && this.heroes.length > 0) {
-        const target = this.heroes[Math.floor(Math.random() * this.heroes.length)];
-        target.sinfulChainsTurns = 4;
-        this.addLog(`CORRENTES DO PECADO! ${target.definition.name} foi acorrentado e não poderá atacar pelos próximos 3 turnos.`, 'monster');
-        this.effect = { id: 'telegraph', cells: unitCells(target) };
-        return true;
-      }
-    }
+    if (this.applyWandererMechanics(monster)) return true;
 
     if (monster.definition.id === 'yamata-no-orochi') {
       const stage = ((this.specialBossCycles.get(monster.uid) ?? 0) % 3) + 1;
@@ -1209,6 +1192,44 @@ export class GameState {
    * Monstro atordoado perde a ação (e se recupera). Os demais avançam (se não tiverem alvo
    * ao alcance) e atacam (se tiverem alvo depois de avançar).
    */
+  /** Mecânicas do Peregrino: fases reais e Correntes do Pecado, em solo e coop. */
+  private applyWandererMechanics(monster: Unit): boolean {
+    if (monster.definition.id !== 'forgotten-pilgrim') return false;
+
+    const hpRatio = monster.hp / monster.maxHp;
+    const phase = hpRatio <= 0.35 ? 3 : hpRatio <= 0.70 ? 2 : 1;
+    const previousPhase = this.specialBossCycles.get(monster.uid) ?? 1;
+
+    if (phase !== previousPhase) {
+      this.specialBossCycles.set(monster.uid, phase);
+      this.addLog(
+        phase === 2
+          ? 'FASE II — O Peregrino abandona a falsa fragilidade. Seus golpes ficam mais fortes e as áreas de ataque se distorcem!'
+          : 'FASE III — O Peregrino entra em desespero. Seus ataques atingem com força máxima e ele não dá trégua!',
+        'ability',
+      );
+    }
+
+    // O dano dos ataques comuns também acompanha a fase, não apenas os golpes telegrafados.
+    const damageMultiplier = phase === 1 ? 1 : phase === 2 ? 1.35 : 1.8;
+    monster.damage = Math.round(monster.definition.damage * damageMultiplier);
+
+    // Quatro no contador equivalem a três fases completas de ataque dos heróis:
+    // o contador é reduzido ao fim do turno em que as correntes são lançadas.
+    if (this.currentTurn % 4 === 0 && this.heroes.length > 0) {
+      const target = this.heroes[Math.floor(Math.random() * this.heroes.length)];
+      target.sinfulChainsTurns = 4;
+      this.addLog(
+        `CORRENTES DO PECADO! ${target.definition.name} foi acorrentado: não poderá atacar pelos próximos 3 turnos. Ainda poderá se mover e usar Exura.`,
+        'monster',
+      );
+      this.effect = { id: 'telegraph', cells: unitCells(target) };
+      return true;
+    }
+
+    return false;
+  }
+
   private monsterAct(monster: Unit): boolean {
     if (this.heroes.length === 0) return false;
 
@@ -1217,6 +1238,8 @@ export class GameState {
       this.addLog(`${monster.definition.name} está atordoado e perde a ação. Já se recuperou.`, 'monster');
       return true;
     }
+
+    if (this.applyWandererMechanics(monster)) return true;
 
     // A cada duas ações, a Medusa usa o olhar petrificante. Esse golpe substitui
     // o movimento e o ataque comum, para que a direção do olhar não seja sobrescrita
@@ -1656,7 +1679,14 @@ export class GameState {
 
     // Começa a pausa antes do próximo anúncio.
     if (boss.telegraph && boss.definition.telegraph) {
-      boss.telegraph.cooldown = boss.definition.telegraph.cooldownTurns;
+      if (boss.definition.id === 'forgotten-pilgrim') {
+        const hpRatio = boss.hp / boss.maxHp;
+        const phase = hpRatio <= 0.35 ? 3 : hpRatio <= 0.70 ? 2 : 1;
+        // Na fase final, o Peregrino anuncia um novo golpe a cada rodada.
+        boss.telegraph.cooldown = phase === 3 ? 0 : 1;
+      } else {
+        boss.telegraph.cooldown = boss.definition.telegraph.cooldownTurns;
+      }
     }
     return true;
   }
