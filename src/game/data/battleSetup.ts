@@ -1,5 +1,5 @@
 import type { Position, Unit, UnitDefinition } from '../types';
-import { createHeroProgression } from '../core/progression';
+import { CLASS_MULTIPLIERS, createHeroProgression } from '../core/progression';
 import { ARCHER, ASSASSIN, CLERIC, MAGE, WARRIOR } from './heroes';
 import { SKELETON } from './monsters';
 
@@ -22,11 +22,13 @@ export type BattleFactory = () => BattleSetup;
 
 /** Cria uma unidade com HP cheio. Heróis olham para cima; monstros, para baixo. */
 export function createUnit(definition: UnitDefinition, position: Position, uid: string): Unit {
+  const classMultiplier = definition.team === 'hero' ? CLASS_MULTIPLIERS[definition.id] : undefined;
+  const maxHp = Math.round(definition.maxHp * (classMultiplier?.hp ?? 1));
   const unit: Unit = {
     uid,
     definition,
-    hp: definition.maxHp,
-    maxHp: definition.maxHp,
+    hp: maxHp,
+    maxHp,
     damage: definition.damage,
     ...(definition.team === 'hero' ? { progression: createHeroProgression(), equipment: {} } : {}),
     position: { col: position.col, row: position.row },
