@@ -907,7 +907,7 @@ export class SidePanel {
       'position:absolute;left:0;right:0;bottom:0;height:clamp(86px,13vh,124px);' +
       'background:#eee6d7;border:3px solid #302317;box-shadow:0 -4px 16px #0009;z-index:1;pointer-events:none;';
     const speech = this.buildMerchantSpeech(
-      'Entre os rasgos de sua roupa, algo dourado refletia a luz das tochas. Um colar antigo. Bonito demais para alguém que aparentava não ter mais nada.',
+      'Peço-lhe sua ajuda... Um dia já fui forte, mas hoje nem sei quanto ainda consigo resistir.',
     );
     speech.style.cssText += 'color:#2b2117;font-size:clamp(14px,1.35vw,19px);';
     stage.append(speechBackground,portraitCol,center,speech);
