@@ -1,6 +1,6 @@
 import { BOARD_COLS, BOARD_ROWS } from '../config';
 import { ABILITY_BALANCE } from './abilities';
-import { allocateAttributePoint, applyDeathXpPenalty, awardKillXp } from './progression';
+import { allocateAttributePoint, applyDeathXpPenalty, awardKillXp, CLASS_MULTIPLIERS } from './progression';
 import type { AttributeName } from './progression';
 import { createInitialBattle } from '../data/battleSetup';
 import type { BattleFactory, BattleSetup } from '../data/battleSetup';
@@ -1471,16 +1471,19 @@ export class GameState {
     if (!isAlive(target)) return;
     const cell = positionLabel(target.position);
     const defenseAttribute = target.definition.team === 'hero' ? (target.progression?.attributes.defense ?? 0) : 0;
-    // Cada 2 pontos de Defesa absorvem 1 ponto de dano; arredonda para baixo.
-    const defense = Math.floor(defenseAttribute / 2);
+    const defenseMultiplier = target.definition.team === 'hero' ? (CLASS_MULTIPLIERS[target.definition.id]?.defense ?? 1) : 1;
+    // O multiplicador de classe ajusta a Defesa antes da regra: cada 2 pontos absorvem 1 dano.
+    const defense = Math.floor((defenseAttribute * defenseMultiplier) / 2);
     const targetSpecial = target.definition.team === 'hero' ? this.specialBonusesFor(target) : { defensePercent: 0, lifestealPercent: 0 };
     if (target.definition.team === 'hero' && targetSpecial.ignoreFirstHitPerEncounter && !this.medusaProtectionUsed.has(target.uid)) {
       this.medusaProtectionUsed.add(target.uid);
       this.addLog(`O Olho de Medusa anulou o primeiro golpe recebido por ${target.definition.name} nesta fase.`, 'ability');
       return;
     }
+    const attackerClassDamage = attacker?.definition.team === 'hero' ? (CLASS_MULTIPLIERS[attacker.definition.id]?.damage ?? 1) : 1;
+    const classAdjustedAmount = attackerClassDamage === 1 ? amount : Math.round(amount * attackerClassDamage);
     const attackerDamagePercent = attacker?.definition.team === 'hero' ? (this.specialBonusesFor(attacker).damagePercent ?? 0) : 0;
-    const attackAmount = attackerDamagePercent > 0 ? Math.floor(amount * (1 + attackerDamagePercent / 100)) : amount;
+    const attackAmount = attackerDamagePercent > 0 ? Math.floor(classAdjustedAmount * (1 + attackerDamagePercent / 100)) : classAdjustedAmount;
     const afterPercent = ignoreMitigation ? attackAmount : Math.floor(attackAmount * (1 - targetSpecial.defensePercent / 100));
     const effectiveAmount = target.definition.team === 'hero'
       ? (ignoreMitigation ? attackAmount : Math.max(1, afterPercent - defense))
