@@ -82,6 +82,7 @@ export class SidePanel {
   private readonly attributesModal = el('div', 'attributes-modal');
   private readonly merchantModal = el('div', 'merchant-modal');
   private readonly oracleModal = el('div', 'oracle-modal');
+  private readonly woundedStrangerModal = el('div', 'wounded-stranger-modal');
   private oracleActionPending = false;
   private oracleSelectedHeroUid: string | null = null;
   private attributesOpen = false;
@@ -260,7 +261,9 @@ export class SidePanel {
     this.merchantModal.style.cssText = 'position:fixed;inset:0;z-index:5000;display:none;place-items:center;box-sizing:border-box;padding:16px;background:rgba(7,8,12,.9);';
     this.oracleModal.hidden = true;
     this.oracleModal.style.cssText = 'position:fixed;inset:0;z-index:5100;display:none;place-items:center;box-sizing:border-box;padding:16px;background:rgba(4,9,16,.88);';
-    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.merchantModal, this.oracleModal);
+    this.woundedStrangerModal.hidden = true;
+    this.woundedStrangerModal.style.cssText = 'position:fixed;inset:0;z-index:5200;display:none;box-sizing:border-box;';
+    root.replaceChildren(leftRail, heroRail, rightRail, this.attributesModal, this.merchantModal, this.oracleModal, this.woundedStrangerModal);
 
     const boardRoot = document.getElementById('game-container');
     if (boardRoot) {
@@ -290,6 +293,7 @@ export class SidePanel {
     this.boardActions.remove();
     this.merchantModal.remove();
     this.oracleModal.remove();
+    this.woundedStrangerModal.remove();
     this.devSettingsButton.remove();
     this.devPanel.remove();
   }
@@ -309,6 +313,7 @@ export class SidePanel {
       const options = [
         '1 — Mercador Errante',
         '2 — Oráculo das Profundezas',
+        '3 — Homem ferido',
         ...CAMPAIGN_FLOORS.map((floor, index) => {
           const rank = floor.type === 'boss' ? 'Chefe' : floor.type === 'mini-boss' ? 'Mini-chefe' : 'Comum';
           return `${index + 3} — Andar ${floor.floor}: ${floor.name} (${rank})`;
@@ -330,8 +335,11 @@ export class SidePanel {
       } else if (selected === 2) {
         this.campaign.debugSimulateOracle();
         this.transitionScheduled = false;
+      } else if (selected === 3) {
+        this.campaign.debugSimulateWoundedStranger();
+        this.transitionScheduled = false;
       } else {
-        const floorNumber = selected - 2;
+        const floorNumber = selected - 3;
         if (!this.campaign.debugJumpToFloor(floorNumber)) {
           window.alert('Não foi possível carregar esse encontro.');
           return;
@@ -497,7 +505,7 @@ export class SidePanel {
         }
       }, 1200);
     }
-    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true) && !this.campaign.hasPendingMerchant && !this.campaign.hasPendingOracle;
+    const canAct = phase === 'player' && (this.cooperativeCanAct ?? true) && !this.campaign.hasPendingMerchant && !this.campaign.hasPendingOracle && !this.campaign.hasPendingWoundedStranger;
     const floor = this.campaign.floorNumber;
     this.goldEl.textContent = `🪙 Ouro: ${this.campaign.gold}`;
 
@@ -523,10 +531,11 @@ export class SidePanel {
     if (this.cooperativeMode && status === 'floor-cleared') this.advanceButton.textContent = this.cooperativeLeader ? 'Continuar para o próximo andar' : 'Aguardando o líder avançar';
     this.boardActions.hidden = this.advanceButton.hidden && this.extractButton.hidden;
     this.retreatButton.hidden = this.cooperativeMode || status === 'defeated' || status === 'completed';
-    this.retreatButton.disabled = this.campaign.hasPendingMerchant || this.campaign.hasPendingOracle;
+    this.retreatButton.disabled = this.campaign.hasPendingMerchant || this.campaign.hasPendingOracle || this.campaign.hasPendingWoundedStranger;
     this.renderTelegraphs();
     this.renderMerchant();
     this.renderOracle();
+    this.renderWoundedStranger();
 
     const selected = this.state.selectedUnit;
     const targeting = this.state.targeting;
@@ -786,6 +795,105 @@ export class SidePanel {
   }
 
   /** Cena de diálogo do Oráculo das Profundezas, no mesmo formato do Mercador. */
+  /** Encontro narrativo do homem ferido; a opção de furtar será adicionada posteriormente. */
+  private renderWoundedStranger(): void {
+    if (!this.campaign.hasPendingWoundedStranger) {
+      this.woundedStrangerModal.hidden = true;
+      this.woundedStrangerModal.style.display = 'none';
+      this.woundedStrangerModal.replaceChildren();
+      return;
+    }
+
+    this.woundedStrangerModal.hidden = false;
+    this.woundedStrangerModal.style.cssText =
+      'position:fixed;inset:0;z-index:5200;display:block;box-sizing:border-box;' +
+      'background:radial-gradient(ellipse at 55% 38%,#58462c99 0%,#17130fbb 62%,#080706ee 100%);pointer-events:auto;';
+
+    const stage = el('div', 'wounded-stranger-stage');
+    stage.style.cssText =
+      'position:absolute;inset:0;display:grid;grid-template-columns:minmax(130px,30%) minmax(0,1fr);' +
+      'grid-template-rows:minmax(0,1fr) auto;';
+
+    const portraitCol = el('div');
+    portraitCol.style.cssText =
+      'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;min-width:0;' +
+      'padding:0 0 0 clamp(4px,1vw,12px);pointer-events:none;z-index:2;';
+
+    // Silhueta provisória em CSS até a arte definitiva do encontro ficar pronta.
+    const silhouette = el('div');
+    silhouette.setAttribute('aria-label', 'Silhueta de um homem ferido');
+    silhouette.style.cssText =
+      'position:relative;width:min(78%,300px);height:min(76vh,520px);min-height:220px;' +
+      'filter:drop-shadow(0 12px 20px #000d);';
+    const hood = el('div');
+    hood.style.cssText =
+      'position:absolute;left:22%;top:2%;width:56%;height:32%;border-radius:48% 48% 30% 30%;' +
+      'background:linear-gradient(145deg,#554638,#211b17 72%);clip-path:polygon(50% 0,100% 55%,82% 100%,18% 100%,0 55%);';
+    const face = el('div');
+    face.style.cssText =
+      'position:absolute;left:37%;top:17%;width:27%;height:18%;border-radius:45%;background:linear-gradient(120deg,#9b8065,#3c3027);';
+    const body = el('div');
+    body.style.cssText =
+      'position:absolute;left:12%;right:12%;top:32%;bottom:0;border-radius:48% 48% 8% 8%;' +
+      'background:linear-gradient(100deg,#514335,#171411 70%);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);';
+    const necklace = el('div');
+    necklace.style.cssText =
+      'position:absolute;left:49%;top:36%;width:13px;height:13px;border-radius:50%;' +
+      'background:radial-gradient(circle at 35% 30%,#fff7b5 0%,#f5cf55 28%,#9b6415 75%);' +
+      'box-shadow:0 0 8px 4px #f4cb5588,0 0 24px 8px #e4ad3777;';
+    silhouette.append(hood,face,body,necklace);
+    portraitCol.append(silhouette);
+
+    const center = el('div');
+    center.style.cssText =
+      'grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;' +
+      'justify-content:center;gap:clamp(10px,2vh,20px);padding:clamp(12px,3vw,42px);' +
+      'padding-bottom:clamp(120px,18vh,160px);box-sizing:border-box;overflow:auto;z-index:2;';
+
+    const eyebrow = el('p', undefined, 'ENCONTRO INESPERADO');
+    eyebrow.style.cssText = 'margin:0;color:#d6b66b;font-size:11px;font-weight:900;letter-spacing:.2em;text-shadow:0 2px 8px #000;';
+    const heading = el('h2', undefined, 'Um homem ferido');
+    heading.style.cssText =
+      'margin:0;color:#f3e7d1;font-family:Georgia,"Times New Roman",serif;' +
+      'font-size:clamp(24px,4vw,38px);text-align:center;text-shadow:0 3px 12px #000;';
+    const description = el('p');
+    description.style.cssText =
+      'width:min(680px,100%);margin:0;padding:clamp(14px,2vw,22px);box-sizing:border-box;' +
+      'background:#211b16dd;border:1px solid #8b7047;color:#eadfc9;' +
+      'font:clamp(14px,1.5vw,18px)/1.65 Georgia,"Times New Roman",serif;text-align:center;box-shadow:0 10px 30px #0008;';
+    description.textContent =
+      'À margem do caminho, um homem está caído, com a roupa rasgada e a respiração pesada. ' +
+      'Ele ergue os olhos por um instante, mas não parece ter forças para pedir ajuda. ' +
+      'Entre os rasgos do tecido, algo dourado reflete a luz das tochas: um colar antigo, bonito demais para alguém que aparenta não ter mais nada.';
+
+    const actions = el('div');
+    actions.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%);';
+    const buttonStyle =
+      'min-height:48px;padding:12px 16px;border:1px solid #b89558;background:linear-gradient(180deg,#51402b,#2a2118);' +
+      'color:#f4e6ca;font-weight:900;font-size:clamp(13px,1.3vw,16px);cursor:pointer;box-shadow:inset 0 1px 0 #fff2,0 5px 14px #0008;';
+    const help = el('button', undefined, 'Ajudar o homem');
+    help.type = 'button';
+    help.style.cssText = buttonStyle + 'border-color:#c5a45e;background:linear-gradient(180deg,#80622e,#493319);';
+    help.addEventListener('click', () => { if (this.campaign.helpWoundedStranger()) this.render(); });
+    const ignore = el('button', undefined, 'Ignorar e seguir');
+    ignore.type = 'button';
+    ignore.style.cssText = buttonStyle + 'border-color:#786b5b;background:linear-gradient(180deg,#403a33,#211e1a);';
+    ignore.addEventListener('click', () => { if (this.campaign.ignoreWoundedStranger()) this.render(); });
+    actions.append(help,ignore);
+    center.append(eyebrow,heading,description,actions);
+
+    const speechBackground = el('div');
+    speechBackground.style.cssText =
+      'position:absolute;left:0;right:0;bottom:0;height:clamp(86px,13vh,124px);' +
+      'background:#eee6d7;border:3px solid #302317;box-shadow:0 -4px 16px #0009;z-index:1;pointer-events:none;';
+    const speech = this.buildMerchantSpeech(
+      'Entre os rasgos de sua roupa, algo dourado refletia a luz das tochas. Um colar antigo. Bonito demais para alguém que aparentava não ter mais nada.',
+    );
+    speech.style.cssText += 'color:#2b2117;font-size:clamp(14px,1.35vw,19px);';
+    stage.append(speechBackground,portraitCol,center,speech);
+    this.woundedStrangerModal.replaceChildren(stage);
+  }
+
   private renderOracle(): void {
     if (!this.campaign.hasPendingOracle) {
       this.oracleActionPending = false;
