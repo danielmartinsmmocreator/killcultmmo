@@ -24,6 +24,7 @@ export type CampaignStatus = 'fighting' | 'floor-cleared' | 'defeated' | 'comple
 export type MerchantService = 'heal' | 'damage' | 'defense' | 'luck';
 export const MERCHANT_ENCOUNTER_CHANCE = 0.05;
 export const ORACLE_ENCOUNTER_CHANCE = 0.01;
+export const WOUNDED_STRANGER_ENCOUNTER_CHANCE = 0.01;
 
 export interface OracleSacrificeOption {
   heroUid: string;
@@ -70,6 +71,7 @@ export class Campaign {
   /** Visita e melhorias temporárias do Mercador Errante, válidas só nesta expedição. */
   private merchantPending = false;
   private oraclePending = false;
+  private woundedStrangerPending = false;
   private merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
   private readonly merchantPurchased = new Set<'damage' | 'defense' | 'luck'>();
   /** Itens já consolidados em extrações anteriores; os novos são temporários até extrair. */
@@ -261,6 +263,7 @@ export class Campaign {
       rewardDrops: [...this.rewardDrops],
       merchantPending: this.merchantPending,
       oraclePending: this.oraclePending,
+      woundedStrangerPending: this.woundedStrangerPending,
       merchantBuffs: { ...this.merchantBuffs },
       merchantPurchased: [...this.merchantPurchased],
       inventory: this.inventory.exportSnapshot(),
@@ -296,6 +299,7 @@ export class Campaign {
     this.rewardDrops.splice(0, this.rewardDrops.length, ...(Array.isArray(saved.rewardDrops) ? saved.rewardDrops.filter((item): item is string => typeof item === 'string') : []));
     this.merchantPending = saved.merchantPending === true;
     this.oraclePending = saved.oraclePending === true;
+    this.woundedStrangerPending = saved.woundedStrangerPending === true;
     const savedMerchantBuffs = saved.merchantBuffs && typeof saved.merchantBuffs === 'object' ? saved.merchantBuffs as Record<string, unknown> : {};
     this.merchantBuffs = {
       damagePercent: Number.isFinite(savedMerchantBuffs.damagePercent) ? Math.max(0, Math.min(100, Number(savedMerchantBuffs.damagePercent))) : 0,
@@ -383,6 +387,7 @@ export class Campaign {
 
   get hasPendingMerchant(): boolean { return this.merchantPending; }
   get hasPendingOracle(): boolean { return this.oraclePending; }
+  get hasPendingWoundedStranger(): boolean { return this.woundedStrangerPending; }
 
   getOracleSacrificeOptions(): OracleSacrificeOption[] {
     const options: OracleSacrificeOption[] = [];
@@ -549,11 +554,17 @@ export class Campaign {
     // Encontros aleatórios exclusivos: 5% Mercador e 1% Oráculo, apenas em andares comuns.
     this.merchantPending = false;
     this.oraclePending = false;
+    this.woundedStrangerPending = false;
     if (rollMerchant && !this.cooperativeMode && this.floor.type === 'normal') {
       const roll = Math.random();
       this.merchantPending = roll < MERCHANT_ENCOUNTER_CHANCE;
-      this.oraclePending = !this.merchantPending && roll < MERCHANT_ENCOUNTER_CHANCE + ORACLE_ENCOUNTER_CHANCE
+      this.oraclePending = !this.merchantPending
+        && roll < MERCHANT_ENCOUNTER_CHANCE + ORACLE_ENCOUNTER_CHANCE
         && this.getOracleSacrificeOptions().length > 0;
+      this.woundedStrangerPending = !this.merchantPending && !this.oraclePending
+        && this.floorNumber > 10
+        && roll >= MERCHANT_ENCOUNTER_CHANCE + ORACLE_ENCOUNTER_CHANCE
+        && roll < MERCHANT_ENCOUNTER_CHANCE + ORACLE_ENCOUNTER_CHANCE + WOUNDED_STRANGER_ENCOUNTER_CHANCE;
     }
     this.battle.loadEncounter(this.createEncounter());
     this.registerCurrentEncounterDiscoveries();
@@ -612,6 +623,30 @@ export class Campaign {
     this.battle.notifyExternalStateChange();
   }
 
+  /** Abre o encontro do homem ferido manualmente, apenas para testes de Game Master. */
+  debugSimulateWoundedStranger(): void {
+    this.resetMerchantState();
+    this.woundedStrangerPending = true;
+    this.battle.notifyExternalStateChange();
+  }
+
+  /** Ajuda o homem ferido e recebe a recompensa única deste encontro. */
+  helpWoundedStranger(): boolean {
+    if (!this.woundedStrangerPending) return false;
+    this.gold += 500;
+    this.woundedStrangerPending = false;
+    this.battle.notifyExternalStateChange();
+    return true;
+  }
+
+  /** Ignora o homem ferido e encerra o evento sem qualquer recompensa ou penalidade. */
+  ignoreWoundedStranger(): boolean {
+    if (!this.woundedStrangerPending) return false;
+    this.woundedStrangerPending = false;
+    this.battle.notifyExternalStateChange();
+    return true;
+  }
+
   /** Atualiza o estado local somente depois da confirmação atômica do servidor. */
   sacrificeOracleItem(heroUid: string, instanceId: string, slot: EquipmentSlot): boolean {
     if (!this.oraclePending) return false;
@@ -663,6 +698,7 @@ export class Campaign {
   private resetMerchantState(): void {
     this.merchantPending = false;
     this.oraclePending = false;
+    this.woundedStrangerPending = false;
     this.merchantBuffs = { damagePercent: 0, defensePercent: 0, luckMultiplier: 1 };
     this.merchantPurchased.clear();
   }
