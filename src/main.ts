@@ -458,13 +458,13 @@ function clearPendingExpeditionFloor(userId: string, expeditionId: string): void
   }
 }
 
-async function flushPendingExpeditionProgress(): Promise<void> {
-  if (!supabase || !activeUserId || !activeExpeditionId || expeditionProgressSyncPromise) {
-    return expeditionProgressSyncPromise ?? Promise.resolve();
-  }
+async function flushPendingExpeditionProgress(): Promise<boolean> {
+  if (!supabase || !activeUserId || !activeExpeditionId) return false;
+  if (expeditionProgressSyncPromise) return expeditionProgressSyncPromise;
   const userId = activeUserId;
   const expeditionId = activeExpeditionId;
   expeditionProgressSyncPromise = (async () => {
+    let syncFailed = false;
     while (activeUserId === userId && activeExpeditionId === expeditionId) {
       const floor = readPendingExpeditionFloor(userId, expeditionId);
       if (floor === null) break;
@@ -473,6 +473,7 @@ async function flushPendingExpeditionProgress(): Promise<void> {
         p_current_floor: floor,
       });
       if (error) {
+        syncFailed = true;
         console.error('Falha ao sincronizar progresso da expedição; o último andar foi mantido localmente:', error);
         break;
       }
@@ -481,6 +482,7 @@ async function flushPendingExpeditionProgress(): Promise<void> {
         clearPendingExpeditionFloor(userId, expeditionId);
       }
     }
+    return !syncFailed && readPendingExpeditionFloor(userId, expeditionId) === null;
   })().finally(() => {
     expeditionProgressSyncPromise = null;
   });
@@ -504,9 +506,18 @@ function syncExpeditionActivity(floor: number): void {
 }
 
 async function extractExpeditionAndReturn(): Promise<void> {
-  if (!campaign || !supabase || !activeExpeditionId || expeditionFinishPending || !campaign.canExtract) return;
-  const rewards = campaign.getPendingExtractionRewards();
+  if (!campaign || !supabase || !activeUserId || !activeExpeditionId || expeditionFinishPending || !campaign.canExtract) return;
   expeditionFinishPending = true;
+
+  // Registra e confirma o andar atual antes da RPC validar os itens recebidos nesta extração.
+  if (!storePendingExpeditionFloor(activeUserId, activeExpeditionId, campaign.floorNumber)
+    || !(await flushPendingExpeditionProgress())) {
+    expeditionFinishPending = false;
+    window.alert('Não foi possível sincronizar o andar atual com o servidor. Seus itens e ouro continuam temporários; verifique a conexão e tente extrair novamente.');
+    return;
+  }
+
+  const rewards = campaign.getPendingExtractionRewards();
   const { error } = await supabase.rpc('extract_player_expedition', {
     p_expedition_id: activeExpeditionId,
     p_gold: rewards.gold,
