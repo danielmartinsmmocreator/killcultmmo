@@ -187,6 +187,9 @@ export class PreparationScreen {
   }
 
   private render(): void {
+    // A renderização recria o conteúdo da tela; preserve a rolagem do inventário e da página.
+    const pageScrollTop = window.scrollY;
+    const inventoryScrollTop = this.root.querySelector<HTMLElement>('.inventory-items-scroll')?.scrollTop ?? 0;
     const page = document.createElement('main');
     page.className = 'preparation-screen';
     page.style.cssText = '';
@@ -1004,6 +1007,9 @@ export class PreparationScreen {
     this.root.replaceChildren(page);
     // Recriar a tela após equipar/vender mantém o inventário aberto até o jogador fechá-lo.
     if (this.inventoryOpen) inventoryWindow.style.display = 'flex';
+    const refreshedInventoryScroll = this.root.querySelector<HTMLElement>('.inventory-items-scroll');
+    if (refreshedInventoryScroll) refreshedInventoryScroll.scrollTop = inventoryScrollTop;
+    window.scrollTo(0, pageScrollTop);
   }
 
   private findFreePosition(): Position | null {
