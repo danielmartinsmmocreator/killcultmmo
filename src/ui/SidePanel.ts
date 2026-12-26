@@ -14,6 +14,13 @@ import archerPortrait from '../assets/sprites/archer.png';
 import magePortrait from '../assets/sprites/mage.png';
 import clericPortrait from '../assets/sprites/cleric.png';
 
+// URLs dos sprites de NPCs são descobertas pelo Vite sem exigir que todos existam agora.
+const npcSpriteUrls = import.meta.glob<string>('../assets/sprites/npcs/*', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
 const MODE_LABEL: Record<CampaignStatus, string> = {
   fighting: 'Em combate',
   'floor-cleared': 'Andar concluído — escolha avançar',
@@ -620,7 +627,7 @@ export class SidePanel {
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
       'padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:2;';
     const portrait = el('img') as HTMLImageElement;
-    portrait.src = new URL('../assets/sprites/merchant-errant.png', import.meta.url).href;
+    portrait.src = npcSpriteUrls['../assets/sprites/npcs/merchant-errant.png'] ?? '';
     portrait.alt = 'Mercador Errante';
     portrait.style.cssText =
       'display:block;width:min(100%,360px);height:auto;max-height:88vh;' +
@@ -819,31 +826,44 @@ export class SidePanel {
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;min-width:0;' +
       'padding:0 0 0 clamp(4px,1vw,12px);pointer-events:none;z-index:2;';
 
-    // Silhueta provisória em CSS até a arte definitiva do encontro ficar pronta.
-    const silhouette = el('div');
-    silhouette.setAttribute('aria-label', 'Silhueta de um homem ferido');
-    silhouette.style.cssText =
-      'position:relative;width:min(78%,300px);height:min(76vh,520px);min-height:220px;' +
-      'filter:drop-shadow(0 12px 20px #000d);';
-    const hood = el('div');
-    hood.style.cssText =
-      'position:absolute;left:22%;top:2%;width:56%;height:32%;border-radius:48% 48% 30% 30%;' +
-      'background:linear-gradient(145deg,#554638,#211b17 72%);clip-path:polygon(50% 0,100% 55%,82% 100%,18% 100%,0 55%);';
-    const face = el('div');
-    face.style.cssText =
-      'position:absolute;left:37%;top:17%;width:27%;height:18%;border-radius:45%;background:linear-gradient(120deg,#9b8065,#3c3027);';
-    const body = el('div');
-    body.style.cssText =
-      'position:absolute;left:12%;right:12%;top:32%;bottom:0;border-radius:48% 48% 8% 8%;' +
-      'background:linear-gradient(100deg,#514335,#171411 70%);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);';
-    const necklace = el('div');
-    necklace.style.cssText =
-      'position:absolute;left:49%;top:36%;width:13px;height:13px;border-radius:50%;' +
-      'background:radial-gradient(circle at 35% 30%,#fff7b5 0%,#f5cf55 28%,#9b6415 75%);' +
-      'box-shadow:0 0 8px 4px #f4cb5588,0 0 24px 8px #e4ad3777;';
-    silhouette.append(hood,face,body,necklace);
-    portraitCol.append(silhouette);
-
+    // A arte é carregada automaticamente quando homem-ferido.png existir na pasta de NPCs.
+    const woundedPortraitUrl = npcSpriteUrls['../assets/sprites/npcs/homem-ferido.png'];
+    if (woundedPortraitUrl) {
+      const portrait = el('img');
+      portrait.src = woundedPortraitUrl;
+      portrait.alt = 'Homem ferido com um colar dourado';
+      portrait.style.cssText =
+        'width:min(88%,360px);height:min(78vh,560px);object-fit:contain;object-position:center bottom;' +
+        'filter:drop-shadow(0 12px 20px #000d);';
+      portraitCol.append(portrait);
+    } else {
+      // Silhueta provisória em CSS até a arte definitiva do encontro ficar pronta.
+      const silhouette = el('div');
+      silhouette.setAttribute('aria-label', 'Silhueta de um homem ferido');
+      silhouette.style.cssText =
+        'position:relative;width:min(78%,300px);height:min(76vh,520px);min-height:220px;' +
+        'filter:drop-shadow(0 12px 20px #000d);';
+      const hood = el('div');
+      hood.style.cssText =
+        'position:absolute;left:22%;top:2%;width:56%;height:32%;border-radius:48% 48% 30% 30%;' +
+        'background:linear-gradient(145deg,#554638,#211b17 72%);clip-path:polygon(50% 0,100% 55%,82% 100%,18% 100%,0 55%);';
+      const face = el('div');
+      face.style.cssText =
+        'position:absolute;left:37%;top:17%;width:27%;height:18%;border-radius:45%;background:linear-gradient(120deg,#9b8065,#3c3027);';
+      const body = el('div');
+      body.style.cssText =
+        'position:absolute;left:12%;right:12%;top:32%;bottom:0;border-radius:48% 48% 8% 8%;' +
+        'background:linear-gradient(100deg,#514335,#171411 70%);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);';
+      const necklace = el('div');
+      necklace.style.cssText =
+        'position:absolute;left:49%;top:36%;width:13px;height:13px;border-radius:50%;' +
+        'background:radial-gradient(circle at 35% 30%,#fff7b5 0%,#f5cf55 28%,#9b6415 75%);' +
+        'box-shadow:0 0 8px 4px #f4cb5588,0 0 24px 8px #e4ad3777;';
+      silhouette.append(hood,face,body,necklace);
+      portraitCol.append(silhouette);
+  
+      }
+    
     const center = el('div');
     center.style.cssText =
       'grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;' +
@@ -928,7 +948,7 @@ export class SidePanel {
       'grid-row:1 / -1;display:flex;align-items:flex-end;justify-content:center;' +
       'min-width:0;padding:0 0 0 clamp(2px,1vw,10px);pointer-events:none;z-index:2;';
     const portrait = el('img') as HTMLImageElement;
-    portrait.src = new URL('../assets/sprites/oraculo.png', import.meta.url).href;
+    portrait.src = npcSpriteUrls['../assets/sprites/npcs/oraculo.png'] ?? '';
     portrait.alt = 'Figura provisória do Oráculo das Profundezas';
     portrait.style.cssText =
       'display:block;width:min(100%,390px);height:auto;max-height:86vh;' +
