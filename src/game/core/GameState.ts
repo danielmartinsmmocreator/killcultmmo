@@ -1224,7 +1224,7 @@ export class GameState {
         'monster',
       );
       this.effect = { id: 'telegraph', cells: unitCells(target) };
-      return true;
+      // As correntes não substituem a ação do chefe: ele ainda anuncia/realiza seu golpe.
     }
 
     return false;
