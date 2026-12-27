@@ -339,8 +339,6 @@ export class BattleScene extends Phaser.Scene {
       this.boardBackground = null;
     }
 
-    // O fundo é aplicado no contêiner HTML, e não limitado ao canvas quadrado.
-    // Assim, a arte cobre também as laterais livres sem deformar as casas do tabuleiro.
     const container = this.game.canvas.parentElement as HTMLElement | null;
     const backgroundEntry = filename
       ? Object.entries(optionalRegionBackgrounds).find(([path]) =>
@@ -350,18 +348,20 @@ export class BattleScene extends Phaser.Scene {
           path.toLowerCase().endsWith(`/${filename}.png`))
       : undefined;
 
-    if (container) {
-      if (backgroundEntry) {
-        container.style.backgroundImage = `url("${backgroundEntry[1]}")`;
-        container.style.backgroundPosition = 'center';
-        container.style.backgroundRepeat = 'no-repeat';
-        container.style.backgroundSize = 'cover';
-      } else {
-        container.style.backgroundImage = '';
-        container.style.backgroundPosition = '';
-        container.style.backgroundRepeat = '';
-        container.style.backgroundSize = '';
-      }
+    if (!container) return;
+
+    // A folha de estilos do tabuleiro declara um background com !important;
+    // por isso, a imagem regional também precisa ser aplicada com prioridade.
+    if (backgroundEntry) {
+      container.style.setProperty('background-image', `url("${backgroundEntry[1]}")`, 'important');
+      container.style.setProperty('background-position', 'center', 'important');
+      container.style.setProperty('background-repeat', 'no-repeat', 'important');
+      container.style.setProperty('background-size', 'cover', 'important');
+    } else {
+      container.style.removeProperty('background-image');
+      container.style.removeProperty('background-position');
+      container.style.removeProperty('background-repeat');
+      container.style.removeProperty('background-size');
     }
   }
 
