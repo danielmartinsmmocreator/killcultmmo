@@ -333,23 +333,35 @@ export class BattleScene extends Phaser.Scene {
   private refreshBoardBackground(): void {
     const floor = this.campaign.floorNumber;
     const filename = floor >= 1 && floor <= 10 ? 'faixa-1' : floor >= 11 && floor <= 20 ? 'faixa-2' : floor >= 21 && floor <= 30 ? 'faixa-3' : floor >= 31 && floor <= 40 ? 'faixa-4' : floor >= 41 && floor <= 50 ? 'faixa-5' : floor >= 51 && floor <= 60 ? 'faixa-6' : floor >= 61 && floor <= 70 ? 'faixa-7' : floor >= 71 && floor <= 80 ? 'faixa-8' : floor >= 81 && floor <= 90 ? 'faixa-9' : null;
+
     if (this.boardBackground) {
       this.boardBackground.destroy();
       this.boardBackground = null;
     }
 
-    // A arte regional fica dentro do tabuleiro, atrás das casas e da moldura.
-    // Os arquivos JFIF são opacos; as placas das casas também são desenhadas com alpha 1.
-    const textureKey = filename ? `background-${filename}` : null;
-    if (textureKey && this.textures.exists(textureKey)) {
-      this.boardBackground = this.add.image(
-        GAME_WIDTH / 2,
-        GAME_HEIGHT / 2,
-        textureKey,
-      )
-        .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
-        .setDepth(-2)
-        .setAlpha(1);
+    // O fundo é aplicado no contêiner HTML, e não limitado ao canvas quadrado.
+    // Assim, a arte cobre também as laterais livres sem deformar as casas do tabuleiro.
+    const container = this.game.canvas.parentElement as HTMLElement | null;
+    const backgroundEntry = filename
+      ? Object.entries(optionalRegionBackgrounds).find(([path]) =>
+          path.toLowerCase().endsWith(`/${filename}.jfif`) ||
+          path.toLowerCase().endsWith(`/${filename}.jpg`) ||
+          path.toLowerCase().endsWith(`/${filename}.jpeg`) ||
+          path.toLowerCase().endsWith(`/${filename}.png`))
+      : undefined;
+
+    if (container) {
+      if (backgroundEntry) {
+        container.style.backgroundImage = `url("${backgroundEntry[1]}")`;
+        container.style.backgroundPosition = 'center';
+        container.style.backgroundRepeat = 'no-repeat';
+        container.style.backgroundSize = 'cover';
+      } else {
+        container.style.backgroundImage = '';
+        container.style.backgroundPosition = '';
+        container.style.backgroundRepeat = '';
+        container.style.backgroundSize = '';
+      }
     }
   }
 
